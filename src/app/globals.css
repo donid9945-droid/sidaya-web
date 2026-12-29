@@ -1,0 +1,76 @@
+@import "tailwindcss";
+
+:root {
+  --bg-page: #f4f8f6;
+  --surface: #ffffff;
+  --surface-tint: #eef5f1;
+  --border-soft: #dbe7e1;
+  --hero-deep: #023b2a;
+  --hero-mid: #044d37;
+  --emerald-brand: #009e66;
+  --emerald-mint: #00d689;
+  --emerald-soft-text: #6ee7b7;
+  --text-main: #0f172a;
+  --text-muted: #52635c;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--bg-page);
+  color: var(--text-main);
+  font-family: var(--font-jakarta), "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Dot-grid texture matching the reference HaloDesa hero */
+.hero-dot-grid {
+  background-color: #023b2a;
+  background-image:
+    radial-gradient(circle at 18% 22%, rgba(0, 214, 137, 0.14), transparent 42%),
+    radial-gradient(circle at 82% 76%, rgba(16, 185, 129, 0.12), transparent 40%),
+    radial-gradient(rgba(167, 243, 208, 0.14) 1px, transparent 1px),
+    linear-gradient(180deg, #034330 0%, #023526 55%, #012b1f 100%);
+  background-size: 100% 100%, 100% 100%, 24px 24px, 100% 100%;
+}
+
+/* Leaflet map fixes inside Tailwind v4 */
+.leaflet-container {
+  font-family: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  z-index: 10;
+}
+
+.leaflet-popup-content-wrapper {
+  border-radius: 14px !important;
+  box-shadow: 0 12px 30px rgba(2, 59, 42, 0.16) !important;
+  padding: 0 !important;
+  overflow: hidden;
+}
+
+.leaflet-popup-content {
+  margin: 0 !important;
+  width: 250px !important;
+}
+
+/* Fluid micro-interactions */
+button,
+a {
+  transition: all 0.2s ease;
+}
+
+/* Responsive compact tables on narrow mobile viewports */
+.fluid-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.fluid-table th,
+.fluid-table td {
+  font-size: clamp(0.72rem, 1.15vw, 0.875rem);
+  line-height: 1.4;
+}

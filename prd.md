@@ -1,0 +1,169 @@
+# PRD: SIDAYA (Sistem Aduan dan Layanan Masyarakat)
+
+> Dokumen Spesifikasi Produk & Master Context resmi sesuai standar **ZettBOT v5.1**.
+
+================================================================================
+ZONA ATAS: SPESIFIKASI KEBUTUHAN PRODUK (BLUEPRINT AWAL)
+================================================================================
+
+## 1. Nama Projek & Problem Statement
+- **Nama Aplikasi:** **SIDAYA** (*Sistem Aduan dan Layanan Masyarakat*)
+- **Target Domain:** `sidaya.vercel.app` *(verifikasi ketersediaan akhir dilakukan sebelum deploy Vercel)*
+- **Masalah yang Diselesaikan:**
+  Warga desa sering kesulitan menyampaikan keluhan fasilitas umum, aspirasi, atau mengakses nomor kontak darurat secara cepat dan transparan. Di sisi lain, pemerintah desa membutuhkan peta sebaran masalah warga dan alur tindak lanjut yang terstruktur, terdokumentasi, dan dapat dipantau secara terbuka oleh publik.
+- **Solusi Digital:**
+  Portal web pelayanan masyarakat responsif yang memungkinkan warga mengirim pengaduan lengkap dengan foto pendukung dan titik lokasi GPS (*share location*), melacak status melalui nomor tiket unik, melihat peta sebaran permasalahan wilayah, serta menghubungi layanan darurat desa langsung melalui WhatsApp.
+
+## 2. Peran Pengguna
+1. **Warga / Masyarakat Umum (Tanpa Login):**
+   - Melihat beranda, ringkasan statistik, pengaduan transparansi publik, dan peta sebaran.
+   - Mengirim pengaduan baru (mendukung opsi **Anonim**), upload foto pendukung, dan share location GPS/peta.
+   - Melacak tindak lanjut laporan berdasarkan nomor tiket (`SID-YYYYMM-XXX`).
+   - Menghubungi kontak darurat desa (Ambulans, Babinsa, PLN, dll.) langsung via WhatsApp atau telepon.
+2. **Aparatur Desa / Admin (Dengan Login Aman):**
+   - Masuk ke dashboard pengelolaan melalui tombol **Aparatur Desa** di navbar.
+   - Memperbarui status pengaduan (`Menunggu` → `Diproses` → `Selesai` / `Ditolak`) dan menambahkan tanggapan resmi aparatur.
+   - Menghapus laporan tidak valid / spam jika diperlukan.
+   - Mengelola daftar Kontak Darurat Desa (tambah, edit, nonaktifkan/hapus nomor WhatsApp).
+
+## 3. Arsitektur & Lingkungan Kerja
+- **Mode Eksekusi:** Full Otomatis oleh Antigravity (mengikuti `Zettbos - Next.js + Neon Full-Stack.md`).
+- **Struktur File:** **Modular** (Next.js App Router + komponen & utilitas terpisah per fitur).
+- **Target Tampilan Perangkat:** **Responsif Keduanya (Mobile & Desktop)** — mobile-friendly first dengan menu drawer/hamburger di HP dan navigasi pill penuh di desktop.
+- **Frontend & Backend:** Next.js (App Router, TypeScript, Tailwind CSS)
+- **Database & ORM:** **Neon PostgreSQL (Region Singapore `aws-ap-southeast-1`)** dengan **Drizzle ORM** (`@neondatabase/serverless`)
+- **Nama Database Neon:** `sidaya-db`
+- **Peta Interaktif:** **Leaflet + OpenStreetMap** (100% gratis, tanpa API key / kartu kredit)
+- **Penyimpanan Foto Pendukung:** Kompresi otomatis di browser (Canvas max width 1200px, JPEG quality 0.72) menjadi string Base64 Data URL tervalidasi lalu disimpan di kolom `photo_data` PostgreSQL (aman untuk Vercel Serverless tanpa bergantung pada penyimpanan file lokal sementara).
+- **Keamanan Admin:** Kata sandi admin di-hash (`scrypt` + salt), disimpan di tabel `admins` (atau env `ADMIN_PASSWORD`), sesi menggunakan cookie `httpOnly`, `SameSite=Lax`, bertanda tangan HMAC-SHA256 (`SESSION_SECRET`).
+
+## 4. Alur Kerja Aplikasi (User Flow)
+1. **Beranda (`/`):** Warga membuka halaman utama bertema *deep emerald* sesuai gambar referensi → melihat ringkasan metrik 3 kolom → dapat langsung mencari nomor tiket di bar pencarian hero, menekan **Kirim Pengaduan**, atau menjelajahi akses cepat layanan.
+2. **Pengiriman Pengaduan (`/pengaduan`):** Warga mengisi kategori, judul, deskripsi, nama (opsional jika mencentang **Anonim**), nomor WhatsApp (opsional), lokasi teks, mengunggah foto (kamera/galeri, terkompresi otomatis), mengambil koordinat GPS (*Share Location*) atau klik titik di peta → backend membuat nomor tiket `SID-YYYYMM-XXX` secara atomik → warga langsung menerima kartu bukti nomor tiket yang dapat disalin dan dilacak.
+3. **Pelacakan & Transparansi (`/transparansi` & `/lacak/[ticketCode]`):** Warga memfilter daftar pengaduan publik berdasarkan status, kategori, atau kata kunci (filter & pagination murni di backend) → membuka detail laporan untuk melihat foto, peta lokasi mini, tanggapan aparatur, dan riwayat progres status (*timeline*).
+4. **Peta Sebaran (`/peta`):** Pemerintah desa dan warga melihat seluruh titik pengaduan berkoordinat di peta wilayah dengan pin berwarna per status (`Menunggu` kuning/amber, `Diproses` biru, `Selesai` hijau emerald) serta filter kategori/status murni di backend.
+5. **Kontak Darurat (`/darurat`):** Warga memilih layanan (Ambulans, Babinsa, Bhabinkamtibmas, PLN, Damkar, Kantor Desa) → klik **Chat WhatsApp** (membuka `wa.me/62...` dengan template pesan otomatis) atau **Telepon Langsung**.
+6. **Pengelolaan Aparatur (`/admin`):** Admin login → memantau statistik & daftar laporan (search/filter/pagination backend) → mengubah status & mengisi catatan tanggapan resmi (otomatis tercatat di riwayat timeline laporan) → mengelola kontak darurat desa.
+
+## 5. Desain Basis Data (Neon PostgreSQL — `aws-ap-southeast-1`)
+
+### Tabel `complaints` (Pengaduan Masyarakat)
+| Kolom | Tipe Data | Keterangan |
+| :--- | :--- | :--- |
+| `id` | `serial` PK | ID internal |
+| `ticket_code` | `varchar(32)` UNIQUE NOT NULL | Nomor tiket unik sekuensial (`SID-YYYYMM-XXX`) |
+| `category` | `varchar(64)` NOT NULL | Kategori (`Infrastruktur Jalan`, `Penerangan`, `Kebersihan`, `Air & Drainase`, `Layanan Publik`, `Keamanan`, `Lainnya`) |
+| `title` | `varchar(180)` NOT NULL | Judul ringkas laporan |
+| `description` | `text` NOT NULL | Uraian lengkap keluhan/aspirasi |
+| `reporter_name` | `varchar(120)` NOT NULL | Nama pelapor (tersimpan `"Anonim"` jika dipilih anonim) |
+| `reporter_phone` | `varchar(32)` | Nomor WhatsApp pelapor (opsional, disembunyikan di halaman publik) |
+| `is_anonymous` | `boolean` DEFAULT `false` | Penanda laporan anonim |
+| `location_text` | `varchar(255)` NOT NULL | Alamat / nama dusun / patokan lokasi |
+| `latitude` | `doublePrecision` | Koordinat lintang (opsional/disarankan) |
+| `longitude` | `doublePrecision` | Koordinat bujur (opsional/disarankan) |
+| `photo_data` | `text` | Foto pendukung terkompresi (JPEG/WebP Data URL) |
+| `photo_mime` | `varchar(32)` | Tipe MIME foto (`image/jpeg`, dll.) |
+| `status` | `varchar(32)` NOT NULL DEFAULT `'Menunggu'` | `Menunggu`, `Diproses`, `Selesai`, `Ditolak` |
+| `official_response` | `text` | Tanggapan resmi aparatur desa |
+| `is_public` | `boolean` DEFAULT `true` | Tampil pada halaman transparansi & peta publik |
+| `created_at` | `timestamp` DEFAULT `now()` | Waktu laporan masuk |
+| `updated_at` | `timestamp` DEFAULT `now()` | Waktu pembaruan terakhir |
+
+### Tabel `complaint_logs` (Riwayat Tindak Lanjut)
+| Kolom | Tipe Data | Keterangan |
+| :--- | :--- | :--- |
+| `id` | `serial` PK | ID log |
+| `complaint_id` | `integer` FK → `complaints.id` (ON DELETE CASCADE) | Relasi laporan |
+| `status` | `varchar(32)` NOT NULL | Status baru |
+| `note` | `text` NOT NULL | Catatan perkembangan |
+| `actor` | `varchar(100)` NOT NULL | Pelaku (`Sistem SIDAYA` / `Aparatur Desa`) |
+| `created_at` | `timestamp` DEFAULT `now()` | Waktu log dicatat |
+
+### Tabel `emergency_contacts` (Kontak Darurat Desa)
+| Kolom | Tipe Data | Keterangan |
+| :--- | :--- | :--- |
+| `id` | `serial` PK | ID kontak |
+| `name` | `varchar(120)` NOT NULL | Nama layanan/petugas (mis. `Ambulans Desa`, `Babinsa`) |
+| `role_label` | `varchar(120)` NOT NULL | Jabatan/unit (mis. `Layanan Medis 24 Jam`) |
+| `category` | `varchar(64)` NOT NULL | `Kesehatan`, `Keamanan`, `Listrik & Utilitas`, `Pemerintahan`, `Kebencanaan` |
+| `phone_display` | `varchar(32)` NOT NULL | Nomor tampilan rapi (`0812-3456-7890`) |
+| `whatsapp_number` | `varchar(32)` NOT NULL | Nomor internasional tanpa `+` (`6281234567890`) |
+| `whatsapp_template` | `text` NOT NULL | Template pesan awal WhatsApp |
+| `operating_hours` | `varchar(80)` NOT NULL | Jam layanan (`24 Jam`, `08.00 - 16.00 WIB`) |
+| `description` | `text` | Deskripsi singkat cakupan layanan |
+| `priority_order` | `integer` NOT NULL DEFAULT `10` | Urutan tampilan |
+| `is_active` | `boolean` NOT NULL DEFAULT `true` | Status aktif |
+| `created_at` | `timestamp` DEFAULT `now()` | Waktu dibuat |
+
+### Tabel `admins` (Akun Aparatur Desa)
+| Kolom | Tipe Data | Keterangan |
+| :--- | :--- | :--- |
+| `id` | `serial` PK | ID admin |
+| `username` | `varchar(64)` UNIQUE NOT NULL | Username login |
+| `display_name` | `varchar(120)` NOT NULL | Nama tampilan aparatur |
+| `password_hash` | `text` NOT NULL | Hash `scrypt` (`salt:hash`) |
+| `created_at` | `timestamp` DEFAULT `now()` | Waktu dibuat |
+
+## 6. Aturan Validasi & Logika Khusus
+- **Penomoran Tiket Sekuensial Anti-Tabrakan (`SID-YYYYMM-XXX`):**
+  Dihitung di backend dengan mengambil nomor urut maksimum (`MAX + 1`) untuk prefiks bulan berjalan (`SID-202612-`), di dalam transaksi/retry guard `UNIQUE` constraint sehingga aman saat banyak warga melapor bersamaan.
+- **Privasi Data Pelapor:**
+  Nomor telepon/WhatsApp pelapor **tidak pernah dikirim** ke API publik (`GET /api/complaints`, `GET /api/complaints/map`, `GET /api/complaints/[ticket]`). Hanya tersedia di endpoint terproteksi admin (`/api/admin/complaints`).
+- **Validasi Foto Pendukung:**
+  Hanya menerima `image/jpeg`, `image/png`, `image/webp`; otomatis dikompresi di klien agar ukuran payload tetap ringan (maks ~900 KB setelah base64).
+- **Validasi Share Location:**
+  Koordinat divalidasi dalam rentang valid (`-90 <= lat <= 90`, `-180 <= lng <= 180`). Bila GPS ditolak browser, warga tetap dapat memilih titik secara manual langsung di peta Leaflet.
+- **Search, Filter & Pagination Murni di Backend:**
+  Seluruh API daftar laporan dan kontak menggunakan query parameter (`q`, `category`, `status`, `page`, `limit`) yang dieksekusi langsung via SQL `ILIKE`, `eq`, `LIMIT`, dan `OFFSET`.
+- **In-Memory Client Caching:**
+  Navigasi/tab yang sudah diambil di klien menyimpan cache lokal sementara dengan tombol refresh manual & invalidasi otomatis setelah mutasi data.
+- **Keamanan & Sanitasi Input:**
+  Validasi payload dengan `zod`, seluruh query menggunakan parameterized query Drizzle ORM, escape HTML otomatis oleh React, tanpa nested template literals di scriptlet DOM, dan seluruh kredensial disimpan di environment variables.
+- **Konfirmasi & Notifikasi Kustom:**
+  Tidak menggunakan `alert()` atau `confirm()` bawaan browser; gunakan toast dan modal dialog kustom.
+
+## 7. Rencana Antarmuka (Sesuai Desain Gambar Referensi)
+- **Palet Warna:**
+  - Navbar & Permukaan Cerah: `#F4F8F6` / `#FFFFFF` dengan border `#E2ECE7`
+  - Hero Deep Emerald: `#033B2A` → `#054D37` dengan tekstur *dot-grid* putih transparan halus
+  - Aksen Utama (Bright Mint Emerald): `#00D084` / `#10B981` (tombol utama & highlight teks `"Maju & Terbuka"`)
+  - Emerald Teks & Ikon: `#047857` / `#059669`
+  - Teks Gelap: `#0F172A` / `#1E293B`
+- **Tipografi:** `Plus Jakarta Sans` (bersih, tegas, modern, human-crafted).
+- **Ikonografi:** 100% ikon vektor SVG minimalis (`lucide-react`), tanpa dominasi emoji.
+- **Halaman Utama:**
+  1. `/` — **Beranda**: Header navbar sesuai referensi (`SIDAYA • RESMI`, menu pill `Beranda`, `Peta Sebaran`, `Transparansi`, `Kontak Darurat`, tombol `+ Kirim Pengaduan` & `Aparatur Desa`), Hero deep emerald dengan pencarian nomor tiket, grid metrik 3 kolom, akses cepat 4 layanan, pengaduan terbaru, dan pratinjau kontak darurat.
+  2. `/pengaduan` — **Form Pengaduan Masyarakat** (+ upload foto + share location GPS & peta).
+  3. `/peta` — **Peta Sebaran Pengaduan** (Leaflet interaktif + filter + ringkasan sidebar).
+  4. `/transparansi` — **Transparansi & Daftar Pengaduan Publik** (search/filter/pagination backend).
+  5. `/lacak/[ticketCode]` — **Detail & Pelacakan Nomor Tiket** (timeline tindak lanjut, foto, lokasi peta).
+  6. `/darurat` — **Kontak Darurat Desa** (kartu grid 2-3 kolom terintegrasi WhatsApp & telepon).
+  7. `/admin` — **Panel Aparatur Desa** (login + kelola status laporan + kelola kontak darurat).
+
+## 8. Kriteria Pengujian (Checklist Verifikasi)
+- [ ] Navbar dan Hero Section beranda tampil rapi di HP & Desktop mengikuti referensi gambar.
+- [ ] Form pengaduan dapat mengirim laporan lengkap dengan foto pendukung & titik lokasi GPS/peta.
+- [ ] Nomor tiket otomatis terbentuk sekuensial (`SID-YYYYMM-XXX`) dan dapat langsung dilacak dari hero search bar.
+- [ ] Peta sebaran menampilkan marker sesuai koordinat & warna status, serta filter berfungsi dari backend.
+- [ ] Kontak darurat membuka WhatsApp (`wa.me/62...`) dengan pesan otomatis yang sudah terisi.
+- [ ] Admin dapat login di `/admin`, mengubah status tiket + memberi tanggapan, dan menambah/mengedit kontak darurat.
+- [ ] Data tetap tersimpan permanen di Neon PostgreSQL Singapore setelah refresh / deploy ulang.
+- [ ] `npm run build` lulus tanpa error TypeScript maupun ESLint.
+
+================================================================================
+ZONA BAWAH: MASTER CONTEXT & LOGIKA SISTEM TERKINI (LIVING CONTEXT)
+================================================================================
+
+- **Status Arsitektur Aktif:** Kode aplikasi Next.js 15.5.31 (App Router, TypeScript, Tailwind CSS v4) + Drizzle ORM + Leaflet OpenStreetMap + Neon PostgreSQL (`aws-ap-southeast-1`) sudah selesai dibangun dan **lulus `npx tsc --noEmit` & `npm run build` tanpa error**.
+- **Rute Aktif:**
+  - Publik: `/` (Beranda sesuai referensi HaloDesa), `/pengaduan` (form + upload foto + GPS/peta), `/peta` (peta sebaran Leaflet), `/transparansi` (daftar & filter backend), `/lacak/[ticketCode]` (detail & timeline), `/darurat` (kontak darurat WhatsApp & telepon).
+  - Admin: `/admin` (login aman `scrypt` + HMAC cookie `httpOnly`, kelola status/tanggapan laporan & kelola kontak darurat).
+  - API: `/api/stats`, `/api/complaints`, `/api/complaints/next-ticket`, `/api/complaints/map`, `/api/complaints/[ticketCode]`, `/api/emergency-contacts`, `/api/auth/{login,logout,me}`, `/api/admin/complaints`, `/api/admin/complaints/[id]`, `/api/admin/emergency-contacts`, `/api/admin/emergency-contacts/[id]`.
+- **Skema Database Terkini:** `complaints`, `complaint_logs`, `emergency_contacts`, `admins` di `src/db/schema.ts` — menunggu login Neon CLI untuk pembuatan project `sidaya-db` di region Singapore (`aws-ap-southeast-1`), push skema, dan seeding awal (`src/db/seed.ts`).
+- **Logika Bisnis Aktif:**
+  - Format tiket otomatis: `SID-YYYYMM-XXX` (`MAX + 1` per periode bulan berjalan, retry guard `UNIQUE` constraint).
+  - Foto pendukung: kompresi client-side JPEG (`Canvas`, max width 1200px) disimpan sebagai Data URL di `complaints.photo_data`.
+  - Nomor telepon pelapor disembunyikan dari seluruh endpoint publik dan hanya tersedia di `/api/admin/complaints`.
+  - `src/db/index.ts` menggunakan lazy `Proxy` agar `npm run build` aman sebelum `DATABASE_URL` diisi.
+- **Log Pembaruan Resmi:**
+  - *Build awal penuh SIDAYA selesai (`TSC_EXIT=0`, `BUILD_EXIT=0`). Menunggu login GitHub/Neon/Vercel serta konfirmasi domain alternatif (`sidaya.vercel.app` & `sidaya-id.vercel.app` sudah terpakai pihak lain).*
