@@ -171,6 +171,8 @@ ZONA BAWAH: MASTER CONTEXT & LOGIKA SISTEM TERKINI (LIVING CONTEXT)
   - Nomor telepon pelapor disembunyikan dari seluruh endpoint publik dan hanya tersedia di `/api/admin/complaints`.
   - `src/db/index.ts` menggunakan lazy `Proxy` agar `npm run build` aman sebelum `DATABASE_URL` diisi.
   - Beranda (`/`) bagian **Pengaduan & Tindak Lanjut Terbaru** menampilkan maksimal **3 kartu terbaru** dalam grid 1 baris `md:grid-cols-3`, dengan link **Lihat Semua →** tampil baik di layar HP maupun tablet/desktop.
+  - Hero Section Beranda (`src/components/HeroSection.tsx`): judul **`Suara Warga Membangun Desa`** (aksen mint pada `Desa`), tombol **`Buat Aduan`** → `/pengaduan`, tombol **`Lacak Aduan`** → `/transparansi`, tanpa bar input nomor tiket di bawah.
 - **Log Pembaruan Resmi:**
   - *30 Des 2026 — Rilis awal penuh SIDAYA ke GitHub (`donid9945-droid/sidaya-web`), Neon PostgreSQL Singapore (`sidaya-db`), dan Vercel (`https://sidaya-web.vercel.app`).*
   - *31 Des 2026 (Revisi #1 & #2) — Beranda (`src/app/page.tsx`): batasi Pengaduan & Tindak Lanjut Terbaru menjadi 3 kartu terbaru 1 baris (`grid-cols-1 md:grid-cols-3`) dan tampilkan link **Lihat Semua →** di layar HP juga (`flex-col sm:flex-row`, `inline-flex self-start sm:self-auto`).*
+  - *31 Des 2026 (Hero Section) — Sederhanakan `src/components/HeroSection.tsx` & `src/app/page.tsx`: judul menjadi **Suara Warga Membangun Desa**, tombol utama **Buat Aduan**, tombol sekunder **Lacak Aduan** langsung ke `/transparansi`, hapus form input nomor tiket & tombol **Lacak** kecil, serta bersihkan `useState`/`useRouter`/`sampleTicket` (Server Component).*

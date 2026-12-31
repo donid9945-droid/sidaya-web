@@ -104,12 +104,10 @@ export default async function HomePage() {
     dbError = true;
   }
 
-  const sampleTicket = latestReports[0]?.ticketCode || "SID-202612-001";
-
   return (
     <div>
       {/* Hero section matching HaloDesa screenshot layout */}
-      <HeroSection sampleTicket={sampleTicket} />
+      <HeroSection />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-8 relative z-20 space-y-12">
         {/* Ringkasan Statistik (Grid 3 Kolom Anti-Tumpuk) */}
