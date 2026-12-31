@@ -284,10 +284,7 @@ export default async function HomePage() {
                     </div>
                   )}
                   <div className="p-5 flex-1 flex flex-col gap-3">
-                    <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <span className="text-xs font-bold text-[#047857] bg-emerald-50 border border-emerald-200/70 px-2.5 py-0.5 rounded-lg">
-                        {item.ticketCode}
-                      </span>
+                    <div className="flex items-center justify-end gap-2 flex-wrap">
                       <StatusBadge status={item.status} />
                     </div>
                     <h3 className="font-bold text-slate-900 leading-snug group-hover:text-[#047857]">

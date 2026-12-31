@@ -6,8 +6,6 @@ import {
   ChevronLeft,
   ChevronRight,
   MapPin,
-  PlusCircle,
-  RefreshCw,
   Search,
 } from "lucide-react";
 import {
@@ -119,36 +117,17 @@ export default function TransparansiPage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div>
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-[#047857] text-xs font-bold mb-2">
-            Transparansi Publik
-          </span>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-            Daftar &amp; Pelacakan Pengaduan
-          </h1>
-          <p className="text-sm text-slate-600 mt-1">
-            Cari nomor tiket atau pantau seluruh tindak lanjut pengaduan warga
-            secara terbuka.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => loadData(true)}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-[#d6e4dd] text-slate-700 text-sm font-semibold hover:bg-emerald-50 cursor-pointer"
-          >
-            <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
-            Segarkan
-          </button>
-          <Link
-            href="/pengaduan"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#009e66] hover:bg-[#008858] text-white text-sm font-semibold"
-          >
-            <PlusCircle className="w-4 h-4" />
-            Kirim Pengaduan
-          </Link>
-        </div>
+      <div className="bg-gradient-to-br from-[#034330] to-[#022e21] text-white rounded-3xl p-6 sm:p-8 space-y-2">
+        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-emerald-300/25 text-emerald-100 text-xs font-bold">
+          Transparansi Publik
+        </span>
+        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+          Daftar &amp; Pelacakan Pengaduan
+        </h1>
+        <p className="text-sm text-emerald-100/80 max-w-2xl">
+          Cari nomor tiket atau pantau seluruh tindak lanjut pengaduan warga
+          secara terbuka.
+        </p>
       </div>
 
       {/* Filter Bar */}
@@ -245,10 +224,7 @@ export default function TransparansiPage() {
                 </div>
               )}
               <div className="p-5 flex-1 flex flex-col gap-3">
-                <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <span className="text-xs font-bold text-[#047857] bg-emerald-50 border border-emerald-200/70 px-2.5 py-0.5 rounded-lg">
-                    {item.ticketCode}
-                  </span>
+                <div className="flex items-center justify-end gap-2 flex-wrap">
                   <StatusBadge status={item.status} />
                 </div>
                 <h2 className="font-bold text-slate-900 leading-snug group-hover:text-[#047857]">

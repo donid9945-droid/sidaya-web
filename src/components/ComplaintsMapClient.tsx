@@ -118,7 +118,6 @@ export function ComplaintsMapClient({
           fillOpacity: 0.94,
         });
 
-        const safeTicket = escapeHtml(p.ticketCode);
         const safeTitle = escapeHtml(p.title);
         const safeLoc = escapeHtml(p.locationText);
         const safeCat = escapeHtml(p.category);
@@ -134,10 +133,7 @@ export function ComplaintsMapClient({
           '<div style="font-family:inherit;overflow:hidden;">' +
           photoHtml +
           '<div style="padding:12px;">' +
-          '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;">' +
-          '<span style="font-size:11px;font-weight:700;color:#047857;">' +
-          safeTicket +
-          "</span>" +
+          '<div style="display:flex;align-items:center;justify-content:flex-end;gap:6px;margin-bottom:6px;">' +
           '<span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;background:' +
           st.marker +
           '1a;color:' +

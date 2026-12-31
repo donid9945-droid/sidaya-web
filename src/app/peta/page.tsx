@@ -250,10 +250,7 @@ export default function PetaSebaranPage() {
                         : "hover:bg-slate-50"
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-2 mb-1.5">
-                      <span className="text-[11px] font-bold text-[#047857]">
-                        {p.ticketCode}
-                      </span>
+                    <div className="flex items-center justify-end gap-2 mb-1.5">
                       <StatusBadge status={p.status} />
                     </div>
                     <h3 className="text-sm font-bold text-slate-900 leading-snug">
