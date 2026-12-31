@@ -51,10 +51,6 @@ export function Navbar() {
               <span className="text-[19px] font-extrabold tracking-tight text-slate-900">
                 SIDAYA
               </span>
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#e3f5ec] border border-[#bfe8d4] text-[10px] font-bold tracking-wider text-[#047857]">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#00a86b]" />
-                RESMI
-              </span>
             </div>
             <p className="text-[11.5px] text-slate-500 font-medium hidden sm:block">
               Sistem Aduan &amp; Layanan Masyarakat

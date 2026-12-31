@@ -24,7 +24,7 @@ export function HeroSection({ stats }: { stats: HeroStats }) {
           <div className="lg:col-span-7 text-center lg:text-left">
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 border border-emerald-300/20 backdrop-blur-sm text-xs sm:text-[13px] font-medium text-emerald-50 mb-6">
               <span className="w-2 h-2 rounded-full bg-[#00e092] shadow-[0_0_8px_rgba(0,224,146,0.9)]" />
-              Portal Resmi Pengaduan &amp; Layanan Masyarakat
+              Portal Pengaduan &amp; Layanan Masyarakat
             </div>
 
             <h1 className="text-[34px] sm:text-[48px] lg:text-[56px] font-extrabold tracking-tight leading-[1.1] max-w-2xl mx-auto lg:mx-0">
