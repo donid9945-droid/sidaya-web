@@ -125,7 +125,7 @@ export default function TransparansiPage() {
           Daftar &amp; Pelacakan Pengaduan
         </h1>
         <p className="text-sm text-emerald-100/80 max-w-2xl">
-          Cari nomor tiket atau pantau seluruh tindak lanjut pengaduan warga
+          Cari aduan atau pantau seluruh tindak lanjut pengaduan warga
           secara terbuka.
         </p>
       </div>
