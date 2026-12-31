@@ -139,7 +139,7 @@ export default function TransparansiPage() {
               type="text"
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Cari nomor tiket (SID-...), judul, atau lokasi..."
+              placeholder="Cari judul, keluhan, atau lokasi..."
               className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-[#ceddd6] text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
             />
           </div>
