@@ -196,12 +196,12 @@ export default function PetaSebaranPage() {
         </div>
 
         <aside className="lg:col-span-4 bg-white rounded-2xl border border-[#dbe7e1] shadow-sm overflow-hidden">
-          <div className="px-4 py-3.5 border-b border-slate-100 bg-[#f6faf8]">
+          <div className="px-4 py-3.5 border-b border-[#cfe0d8] bg-[#f6faf8]">
             <h2 className="font-bold text-slate-900 text-sm">
               Daftar Titik Laporan
             </h2>
           </div>
-          <div className="max-h-[380px] lg:max-h-[530px] overflow-y-auto divide-y divide-slate-100">
+          <div className="max-h-[380px] lg:max-h-[530px] overflow-y-auto p-3 space-y-3 bg-[#f4f8f6]/70">
             {loading ? (
               <div className="p-6 text-center text-sm text-slate-500">
                 Memuat data titik lokasi...
@@ -223,10 +223,10 @@ export default function PetaSebaranPage() {
                   <div
                     key={p.id}
                     onClick={() => setSelectedId(p.id)}
-                    className={`p-4 cursor-pointer transition-colors ${
+                    className={`p-4 rounded-xl cursor-pointer transition-all shadow-xs ${
                       active
-                        ? "bg-emerald-50/80 border-l-4 border-l-emerald-600"
-                        : "hover:bg-slate-50"
+                        ? "bg-emerald-50/80 border border-emerald-500 border-l-4 border-l-emerald-600"
+                        : "bg-white border border-[#c8dad1] hover:border-emerald-400 hover:bg-emerald-50/30"
                     }`}
                   >
                     <div className="flex items-center justify-end gap-2 mb-1.5">
