@@ -159,11 +159,18 @@ ZONA BAWAH: MASTER CONTEXT & LOGIKA SISTEM TERKINI (LIVING CONTEXT)
   - Publik: `/` (Beranda sesuai referensi HaloDesa), `/pengaduan` (form + upload foto + GPS/peta), `/peta` (peta sebaran Leaflet), `/transparansi` (daftar & filter backend), `/lacak/[ticketCode]` (detail & timeline), `/darurat` (kontak darurat WhatsApp & telepon).
   - Admin: `/admin` (login aman `scrypt` + HMAC cookie `httpOnly`, kelola status/tanggapan laporan & kelola kontak darurat).
   - API: `/api/stats`, `/api/complaints`, `/api/complaints/next-ticket`, `/api/complaints/map`, `/api/complaints/[ticketCode]`, `/api/emergency-contacts`, `/api/auth/{login,logout,me}`, `/api/admin/complaints`, `/api/admin/complaints/[id]`, `/api/admin/emergency-contacts`, `/api/admin/emergency-contacts/[id]`.
-- **Skema Database Terkini:** `complaints`, `complaint_logs`, `emergency_contacts`, `admins` di `src/db/schema.ts` — menunggu login Neon CLI untuk pembuatan project `sidaya-db` di region Singapore (`aws-ap-southeast-1`), push skema, dan seeding awal (`src/db/seed.ts`).
+- **Skema Database Terkini:** `complaints`, `complaint_logs`, `emergency_contacts`, `admins` di `src/db/schema.ts` — **sudah aktif di Neon PostgreSQL Singapore (`aws-ap-southeast-1`, project `sidaya-db` / ID `muddy-dawn-53694368`)**, skema sudah di-push dan di-seed (`admin`, 6 kontak darurat WhatsApp, 3 laporan awal).
+- **Repository GitHub:** `https://github.com/donid9945-droid/sidaya-web` (**Public**, 50 berkas sudah ter-push).
+- **URL Produksi Live Vercel:** **`https://sidaya-web.vercel.app`** (bersih tanpa kode acak, Deployment ID `dpl_EP8iD5cJ9QpD7bkP9TzSxKj4Syzu`, `READY`, env vars `DATABASE_URL`, `SESSION_SECRET`, `ADMIN_DEFAULT_USERNAME`, `ADMIN_DEFAULT_PASSWORD` sudah aktif di `production` & `preview`).
+- **Catatan Akses Publik & Auto-Deploy GitHub:**
+  - Bila Vercel mengaktifkan *Deployment Protection*, nonaktifkan di Vercel Dashboard → *Settings → Deployment Protection* agar warga umum dapat membuka tanpa login Vercel.
+  - Untuk auto-redeploy setiap `git push`, install Vercel GitHub App di `https://github.com/apps/vercel` lalu hubungkan repo `donid9945-droid/sidaya-web`.
 - **Logika Bisnis Aktif:**
   - Format tiket otomatis: `SID-YYYYMM-XXX` (`MAX + 1` per periode bulan berjalan, retry guard `UNIQUE` constraint).
   - Foto pendukung: kompresi client-side JPEG (`Canvas`, max width 1200px) disimpan sebagai Data URL di `complaints.photo_data`.
   - Nomor telepon pelapor disembunyikan dari seluruh endpoint publik dan hanya tersedia di `/api/admin/complaints`.
   - `src/db/index.ts` menggunakan lazy `Proxy` agar `npm run build` aman sebelum `DATABASE_URL` diisi.
+  - Beranda (`/`) bagian **Pengaduan & Tindak Lanjut Terbaru** menampilkan maksimal **3 kartu terbaru** dalam grid 1 baris `md:grid-cols-3`, dengan link **Lihat Semua →** tampil baik di layar HP maupun tablet/desktop.
 - **Log Pembaruan Resmi:**
-  - *Build awal penuh SIDAYA selesai (`TSC_EXIT=0`, `BUILD_EXIT=0`). Menunggu login GitHub/Neon/Vercel serta konfirmasi domain alternatif (`sidaya.vercel.app` & `sidaya-id.vercel.app` sudah terpakai pihak lain).*
+  - *30 Des 2026 — Rilis awal penuh SIDAYA ke GitHub (`donid9945-droid/sidaya-web`), Neon PostgreSQL Singapore (`sidaya-db`), dan Vercel (`https://sidaya-web.vercel.app`).*
+  - *31 Des 2026 (Revisi #1 & #2) — Beranda (`src/app/page.tsx`): batasi Pengaduan & Tindak Lanjut Terbaru menjadi 3 kartu terbaru 1 baris (`grid-cols-1 md:grid-cols-3`) dan tampilkan link **Lihat Semua →** di layar HP juga (`flex-col sm:flex-row`, `inline-flex self-start sm:self-auto`).*

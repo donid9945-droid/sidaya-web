@@ -83,7 +83,7 @@ export default async function HomePage() {
       .from(complaints)
       .where(eq(complaints.isPublic, true))
       .orderBy(desc(complaints.createdAt))
-      .limit(6);
+      .limit(3);
 
     quickContacts = await db
       .select({
@@ -275,7 +275,7 @@ export default async function HomePage() {
 
         {/* Pengaduan Terbaru Publik */}
         <section className="space-y-5">
-          <div className="flex items-end justify-between gap-4">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 sm:gap-4">
             <div>
               <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
                 Pengaduan &amp; Tindak Lanjut Terbaru
@@ -286,7 +286,7 @@ export default async function HomePage() {
             </div>
             <Link
               href="/transparansi"
-              className="hidden sm:inline-flex items-center gap-1.5 text-sm font-bold text-[#047857] hover:text-emerald-800 whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 text-sm font-bold text-[#047857] hover:text-emerald-800 whitespace-nowrap self-start sm:self-auto"
             >
               Lihat Semua <ArrowRight className="w-4 h-4" />
             </Link>
@@ -306,7 +306,7 @@ export default async function HomePage() {
               </Link>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {latestReports.map((item) => (
                 <Link
                   key={item.id}
