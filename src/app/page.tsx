@@ -2,8 +2,6 @@ import Link from "next/link";
 import { and, asc, count, desc, eq } from "drizzle-orm";
 import {
   ArrowRight,
-  CheckCircle2,
-  Clock,
   FilePlus2,
   Map as MapIcon,
   MapPin,
@@ -21,7 +19,7 @@ import { buildWhatsappUrl, formatIndonesianDate } from "@/lib/constants";
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  let stats = { total: 0, diproses: 0, selesai: 0 };
+  let stats = { total: 0, menunggu: 0, diproses: 0, selesai: 0 };
   let latestReports: {
     id: number;
     ticketCode: string;
@@ -49,6 +47,12 @@ export default async function HomePage() {
       .select({ value: count() })
       .from(complaints)
       .where(eq(complaints.isPublic, true));
+    const [waitingRow] = await db
+      .select({ value: count() })
+      .from(complaints)
+      .where(
+        and(eq(complaints.isPublic, true), eq(complaints.status, "Menunggu"))
+      );
     const [processRow] = await db
       .select({ value: count() })
       .from(complaints)
@@ -64,6 +68,7 @@ export default async function HomePage() {
 
     stats = {
       total: totalRow?.value ?? 0,
+      menunggu: waitingRow?.value ?? 0,
       diproses: processRow?.value ?? 0,
       selesai: doneRow?.value ?? 0,
     };
@@ -106,63 +111,10 @@ export default async function HomePage() {
 
   return (
     <div>
-      {/* Hero section matching HaloDesa screenshot layout */}
-      <HeroSection />
+      {/* Hero section split layout: konten kiri, 4 statistik kanan */}
+      <HeroSection stats={stats} />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-8 relative z-20 space-y-12">
-        {/* Ringkasan Statistik (Grid 3 Kolom Anti-Tumpuk) */}
-        <section className="grid grid-cols-3 gap-3 sm:gap-5">
-          <div className="bg-white rounded-2xl border border-[#dbe7e1] p-4 sm:p-6 shadow-sm hover:shadow-md transition-shadow">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500">
-                Total Aduan
-              </span>
-              <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 hidden sm:flex items-center justify-center">
-                <FilePlus2 className="w-4 h-4" />
-              </div>
-            </div>
-            <p className="mt-2 text-2xl sm:text-4xl font-extrabold text-slate-900">
-              {stats.total}
-            </p>
-            <p className="mt-1 text-[11px] sm:text-xs text-slate-500">
-              Tercatat transparan
-            </p>
-          </div>
-
-          <div className="bg-white rounded-2xl border border-[#dbe7e1] p-4 sm:p-6 shadow-sm hover:shadow-md transition-shadow">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500">
-                Diproses
-              </span>
-              <div className="w-8 h-8 rounded-xl bg-sky-50 text-sky-700 hidden sm:flex items-center justify-center">
-                <Clock className="w-4 h-4" />
-              </div>
-            </div>
-            <p className="mt-2 text-2xl sm:text-4xl font-extrabold text-sky-700">
-              {stats.diproses}
-            </p>
-            <p className="mt-1 text-[11px] sm:text-xs text-slate-500">
-              Tindak lanjut aktif
-            </p>
-          </div>
-
-          <div className="bg-white rounded-2xl border border-[#dbe7e1] p-4 sm:p-6 shadow-sm hover:shadow-md transition-shadow">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500">
-                Selesai
-              </span>
-              <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 hidden sm:flex items-center justify-center">
-                <CheckCircle2 className="w-4 h-4" />
-              </div>
-            </div>
-            <p className="mt-2 text-2xl sm:text-4xl font-extrabold text-emerald-700">
-              {stats.selesai}
-            </p>
-            <p className="mt-1 text-[11px] sm:text-xs text-slate-500">
-              Laporan tuntas
-            </p>
-          </div>
-        </section>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 space-y-12">
 
         {dbError && (
           <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-sm text-amber-800">
