@@ -29,6 +29,7 @@ export async function GET(req: NextRequest) {
       const cond = or(
         ilike(complaints.ticketCode, pattern),
         ilike(complaints.title, pattern),
+        ilike(complaints.description, pattern),
         ilike(complaints.locationText, pattern)
       );
       if (cond) conditions.push(cond);
