@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Landmark,
   Menu,
@@ -21,10 +21,17 @@ const NAV_ITEMS = [
 export function Navbar() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [pendingHref, setPendingHref] = useState<string | null>(null);
+
+  useEffect(() => {
+    setPendingHref(null);
+  }, [pathname]);
+
+  const currentPath = pendingHref ?? pathname;
 
   const isActive = (href: string) => {
-    if (href === "/") return pathname === "/";
-    return pathname.startsWith(href);
+    if (href === "/") return currentPath === "/";
+    return currentPath.startsWith(href);
   };
 
   return (
@@ -63,6 +70,10 @@ export function Navbar() {
               <Link
                 key={item.href}
                 href={item.href}
+                prefetch={true}
+                onClick={() => {
+                  if (pathname !== item.href) setPendingHref(item.href);
+                }}
                 className={`px-4 py-2 rounded-xl text-[14px] font-semibold whitespace-nowrap ${
                   active
                     ? "bg-[#e3f5ec] text-[#047857] shadow-[inset_0_0_0_1px_rgba(5,150,105,0.16)]"
@@ -128,7 +139,11 @@ export function Navbar() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  onClick={() => setOpen(false)}
+                  prefetch={true}
+                  onClick={() => {
+                    if (pathname !== item.href) setPendingHref(item.href);
+                    setOpen(false);
+                  }}
                   className={`px-3.5 py-2.5 rounded-xl text-sm font-semibold ${
                     active
                       ? "bg-[#e3f5ec] text-[#047857]"

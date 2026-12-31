@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { and, desc, eq, ilike, isNotNull, or, SQL } from "drizzle-orm";
+import { and, desc, eq, ilike, isNotNull, or, sql, SQL } from "drizzle-orm";
 import { db } from "@/db";
 import { complaints } from "@/db/schema";
 
@@ -46,7 +46,7 @@ export async function GET(req: NextRequest) {
         status: complaints.status,
         reporterName: complaints.reporterName,
         isAnonymous: complaints.isAnonymous,
-        photoData: complaints.photoData,
+        hasPhoto: sql<boolean>`${complaints.photoData} is not null`,
         createdAt: complaints.createdAt,
       })
       .from(complaints)
@@ -54,9 +54,14 @@ export async function GET(req: NextRequest) {
       .orderBy(desc(complaints.createdAt))
       .limit(200);
 
+    const mappedItems = items.map((item) => ({
+      ...item,
+      photoUrl: item.hasPhoto ? `/api/complaints/photo/${item.id}` : null,
+    }));
+
     return NextResponse.json({
       ok: true,
-      data: { items },
+      data: { items: mappedItems },
     });
   } catch (err) {
     console.error("GET /api/complaints/map error:", err);

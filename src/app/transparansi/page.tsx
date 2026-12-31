@@ -30,7 +30,8 @@ interface PublicComplaintItem {
   locationText: string;
   latitude: number | null;
   longitude: number | null;
-  photoData: string | null;
+  hasPhoto?: boolean;
+  photoUrl: string | null;
   status: string;
   officialResponse: string | null;
   createdAt: string;
@@ -233,11 +234,12 @@ export default function TransparansiPage() {
               href={`/lacak/${encodeURIComponent(item.ticketCode)}`}
               className="group bg-white rounded-2xl border border-[#dbe7e1] overflow-hidden hover:border-emerald-400 hover:shadow-md transition-all flex flex-col"
             >
-              {item.photoData && (
+              {item.photoUrl && (
                 <div className="h-44 overflow-hidden bg-slate-100">
                   <img
-                    src={item.photoData}
+                    src={item.photoUrl}
                     alt={item.title}
+                    loading="lazy"
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                   />
                 </div>

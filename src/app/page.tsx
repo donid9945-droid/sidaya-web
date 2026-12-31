@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { and, asc, count, desc, eq } from "drizzle-orm";
+import { unstable_cache } from "next/cache";
+import { asc, desc, eq, sql } from "drizzle-orm";
 import {
   ArrowRight,
   FilePlus2,
@@ -18,6 +19,72 @@ import { buildWhatsappUrl, formatIndonesianDate } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
 
+const getHomePageData = unstable_cache(
+  async () => {
+    const [statsRows, latestRows, contactRows] = await Promise.all([
+      db
+        .select({
+          total: sql<number>`count(*)::int`,
+          menunggu: sql<number>`count(*) filter (where ${complaints.status} = 'Menunggu')::int`,
+          diproses: sql<number>`count(*) filter (where ${complaints.status} = 'Diproses')::int`,
+          selesai: sql<number>`count(*) filter (where ${complaints.status} = 'Selesai')::int`,
+        })
+        .from(complaints)
+        .where(eq(complaints.isPublic, true)),
+      db
+        .select({
+          id: complaints.id,
+          ticketCode: complaints.ticketCode,
+          category: complaints.category,
+          title: complaints.title,
+          locationText: complaints.locationText,
+          status: complaints.status,
+          reporterName: complaints.reporterName,
+          createdAt: complaints.createdAt,
+          hasPhoto: sql<boolean>`${complaints.photoData} is not null`,
+        })
+        .from(complaints)
+        .where(eq(complaints.isPublic, true))
+        .orderBy(desc(complaints.createdAt))
+        .limit(3),
+      db
+        .select({
+          id: emergencyContacts.id,
+          name: emergencyContacts.name,
+          roleLabel: emergencyContacts.roleLabel,
+          phoneDisplay: emergencyContacts.phoneDisplay,
+          whatsappNumber: emergencyContacts.whatsappNumber,
+          whatsappTemplate: emergencyContacts.whatsappTemplate,
+          operatingHours: emergencyContacts.operatingHours,
+        })
+        .from(emergencyContacts)
+        .where(eq(emergencyContacts.isActive, true))
+        .orderBy(asc(emergencyContacts.priorityOrder))
+        .limit(3),
+    ]);
+
+    const agg = statsRows[0];
+    return {
+      stats: {
+        total: Number(agg?.total ?? 0),
+        menunggu: Number(agg?.menunggu ?? 0),
+        diproses: Number(agg?.diproses ?? 0),
+        selesai: Number(agg?.selesai ?? 0),
+      },
+      latestReports: latestRows.map((r) => ({
+        ...r,
+        createdAt:
+          r.createdAt instanceof Date
+            ? r.createdAt.toISOString()
+            : String(r.createdAt),
+      })),
+      quickContacts: contactRows,
+    };
+  },
+  ["sidaya-home-data-v1"],
+  { revalidate: 30, tags: ["home-data"] }
+);
+
 export default async function HomePage() {
   let stats = { total: 0, menunggu: 0, diproses: 0, selesai: 0 };
   let latestReports: {
@@ -28,8 +95,8 @@ export default async function HomePage() {
     locationText: string;
     status: string;
     reporterName: string;
-    createdAt: Date;
-    photoData: string | null;
+    createdAt: string;
+    hasPhoto: boolean;
   }[] = [];
   let quickContacts: {
     id: number;
@@ -43,67 +110,10 @@ export default async function HomePage() {
   let dbError = false;
 
   try {
-    const [totalRow] = await db
-      .select({ value: count() })
-      .from(complaints)
-      .where(eq(complaints.isPublic, true));
-    const [waitingRow] = await db
-      .select({ value: count() })
-      .from(complaints)
-      .where(
-        and(eq(complaints.isPublic, true), eq(complaints.status, "Menunggu"))
-      );
-    const [processRow] = await db
-      .select({ value: count() })
-      .from(complaints)
-      .where(
-        and(eq(complaints.isPublic, true), eq(complaints.status, "Diproses"))
-      );
-    const [doneRow] = await db
-      .select({ value: count() })
-      .from(complaints)
-      .where(
-        and(eq(complaints.isPublic, true), eq(complaints.status, "Selesai"))
-      );
-
-    stats = {
-      total: totalRow?.value ?? 0,
-      menunggu: waitingRow?.value ?? 0,
-      diproses: processRow?.value ?? 0,
-      selesai: doneRow?.value ?? 0,
-    };
-
-    latestReports = await db
-      .select({
-        id: complaints.id,
-        ticketCode: complaints.ticketCode,
-        category: complaints.category,
-        title: complaints.title,
-        locationText: complaints.locationText,
-        status: complaints.status,
-        reporterName: complaints.reporterName,
-        createdAt: complaints.createdAt,
-        photoData: complaints.photoData,
-      })
-      .from(complaints)
-      .where(eq(complaints.isPublic, true))
-      .orderBy(desc(complaints.createdAt))
-      .limit(3);
-
-    quickContacts = await db
-      .select({
-        id: emergencyContacts.id,
-        name: emergencyContacts.name,
-        roleLabel: emergencyContacts.roleLabel,
-        phoneDisplay: emergencyContacts.phoneDisplay,
-        whatsappNumber: emergencyContacts.whatsappNumber,
-        whatsappTemplate: emergencyContacts.whatsappTemplate,
-        operatingHours: emergencyContacts.operatingHours,
-      })
-      .from(emergencyContacts)
-      .where(eq(emergencyContacts.isActive, true))
-      .orderBy(asc(emergencyContacts.priorityOrder))
-      .limit(3);
+    const data = await getHomePageData();
+    stats = data.stats;
+    latestReports = data.latestReports;
+    quickContacts = data.quickContacts;
   } catch (err) {
     console.error("HomePage DB load warning:", err);
     dbError = true;
@@ -263,11 +273,12 @@ export default async function HomePage() {
                   href={`/lacak/${encodeURIComponent(item.ticketCode)}`}
                   className="group bg-white rounded-2xl border border-[#dbe7e1] overflow-hidden hover:border-emerald-400 hover:shadow-md transition-all flex flex-col"
                 >
-                  {item.photoData && (
+                  {item.hasPhoto && (
                     <div className="h-40 w-full overflow-hidden bg-slate-100">
                       <img
-                        src={item.photoData}
+                        src={`/api/complaints/photo/${item.id}`}
                         alt={item.title}
+                        loading="lazy"
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                       />
                     </div>

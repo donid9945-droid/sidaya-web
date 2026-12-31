@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { emergencyContacts } from "@/db/schema";
@@ -60,6 +61,8 @@ export async function PATCH(
       );
     }
 
+    revalidateTag("home-data");
+
     return NextResponse.json({
       ok: true,
       data: updated,
@@ -101,6 +104,8 @@ export async function DELETE(
         { status: 404 }
       );
     }
+
+    revalidateTag("home-data");
 
     return NextResponse.json({
       ok: true,

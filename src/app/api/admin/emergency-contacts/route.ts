@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import { asc } from "drizzle-orm";
 import { db } from "@/db";
 import { emergencyContacts } from "@/db/schema";
@@ -63,6 +64,8 @@ export async function POST(req: NextRequest) {
         isActive: input.isActive ?? true,
       })
       .returning();
+
+    revalidateTag("home-data");
 
     return NextResponse.json(
       { ok: true, data: created, message: "Kontak darurat berhasil ditambahkan." },

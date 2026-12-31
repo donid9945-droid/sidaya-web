@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { and, count, desc, eq, ilike, or, SQL } from "drizzle-orm";
+import { revalidateTag } from "next/cache";
+import { and, count, desc, eq, ilike, or, sql, SQL } from "drizzle-orm";
 import { db } from "@/db";
 import { complaintLogs, complaints } from "@/db/schema";
 import { createComplaintSchema } from "@/lib/validation";
@@ -59,8 +60,7 @@ export async function GET(req: NextRequest) {
         locationText: complaints.locationText,
         latitude: complaints.latitude,
         longitude: complaints.longitude,
-        hasPhoto: complaints.photoMime,
-        photoData: complaints.photoData,
+        hasPhoto: sql<boolean>`${complaints.photoData} is not null`,
         status: complaints.status,
         officialResponse: complaints.officialResponse,
         createdAt: complaints.createdAt,
@@ -72,10 +72,15 @@ export async function GET(req: NextRequest) {
       .limit(limit)
       .offset(offset);
 
+    const mappedItems = items.map((item) => ({
+      ...item,
+      photoUrl: item.hasPhoto ? `/api/complaints/photo/${item.id}` : null,
+    }));
+
     return NextResponse.json({
       ok: true,
       data: {
-        items,
+        items: mappedItems,
         pagination: {
           page,
           limit,
@@ -171,6 +176,8 @@ export async function POST(req: NextRequest) {
       note: "Laporan berhasil diterima oleh sistem SIDAYA dan menunggu verifikasi aparatur desa.",
       actor: "Sistem SIDAYA",
     });
+
+    revalidateTag("home-data");
 
     return NextResponse.json(
       {

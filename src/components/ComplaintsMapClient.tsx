@@ -19,7 +19,8 @@ export interface MapComplaintPoint {
   status: string;
   reporterName: string;
   isAnonymous: boolean;
-  photoData: string | null;
+  hasPhoto?: boolean;
+  photoUrl: string | null;
   createdAt: string;
 }
 
@@ -123,10 +124,10 @@ export function ComplaintsMapClient({
         const safeCat = escapeHtml(p.category);
         const safeStatus = escapeHtml(p.status);
         const photoHtml =
-          p.photoData && p.photoData.startsWith("data:image/")
+          p.photoUrl && p.photoUrl.startsWith("/api/complaints/photo/")
             ? '<img src="' +
-              escapeHtml(p.photoData) +
-              '" alt="Foto laporan" style="width:100%;height:110px;object-fit:cover;display:block;" />'
+              escapeHtml(p.photoUrl) +
+              '" alt="Foto laporan" loading="lazy" style="width:100%;height:110px;object-fit:cover;display:block;" />'
             : "";
 
         const popupHtml =
