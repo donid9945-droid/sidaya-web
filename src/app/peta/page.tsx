@@ -229,10 +229,17 @@ export default function PetaSebaranPage() {
                         : "bg-white border border-[#c8dad1] hover:border-emerald-400 hover:bg-emerald-50/30"
                     }`}
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <h3 className="flex-1 min-w-0 text-sm font-bold text-slate-900 leading-snug">
-                        {p.title}
-                      </h3>
+                    <h3 className="text-sm font-bold text-slate-900 leading-snug">
+                      {p.title}
+                    </h3>
+                    <p className="text-xs text-slate-500 mt-1.5 flex items-center gap-1">
+                      <MapPin className="w-3 h-3 shrink-0 text-emerald-600" />
+                      <span>{p.locationText}</span>
+                    </p>
+                    <div className="mt-2.5 flex items-center justify-between gap-2">
+                      <span className="text-[11px] text-slate-400 whitespace-nowrap">
+                        {formatIndonesianDate(p.createdAt)}
+                      </span>
                       <div className="flex items-center gap-2 shrink-0">
                         <StatusBadge status={p.status} />
                         <Link
@@ -244,13 +251,6 @@ export default function PetaSebaranPage() {
                         </Link>
                       </div>
                     </div>
-                    <p className="text-xs text-slate-500 mt-1.5 flex items-center gap-1">
-                      <MapPin className="w-3 h-3 shrink-0 text-emerald-600" />
-                      <span>{p.locationText}</span>
-                    </p>
-                    <p className="mt-1.5 text-[11px] text-slate-400">
-                      {formatIndonesianDate(p.createdAt)}
-                    </p>
                   </div>
                 );
               })
