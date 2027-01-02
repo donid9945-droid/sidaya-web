@@ -223,7 +223,7 @@ export default function PengaduanPage() {
       <div className="bg-gradient-to-br from-[#034330] to-[#022e21] text-white rounded-3xl p-6 sm:p-8 space-y-1.5">
         <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-emerald-200 text-xs font-semibold">
           <span className="w-1.5 h-1.5 rounded-full bg-[#00e092]" />
-          Formulir Resmi SIDAYA
+          Layanan Warga SIDAYA
         </span>
         <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
           Kirim Pengaduan Masyarakat
