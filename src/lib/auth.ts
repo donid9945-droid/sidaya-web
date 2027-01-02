@@ -1,7 +1,12 @@
 import crypto from "crypto";
+import { eq } from "drizzle-orm";
 import { cookies } from "next/headers";
+import { db } from "@/db";
+import { admins } from "@/db/schema";
 
 export const SESSION_COOKIE_NAME = "sidaya_session";
+
+export type AdminRole = "superadmin" | "category_admin";
 
 function getSessionSecret(): string {
   return (
@@ -32,7 +37,25 @@ export interface SessionPayload {
   uid: number;
   username: string;
   displayName: string;
+  role: AdminRole;
+  assignedCategory: string | null;
   exp: number;
+}
+
+export function isValidAdminRole(raw: string | null | undefined): raw is AdminRole {
+  return raw === "superadmin" || raw === "category_admin";
+}
+
+export function isSuperAdmin(session: Pick<SessionPayload, "role">): boolean {
+  return session.role === "superadmin";
+}
+
+export function canAccessCategory(
+  session: Pick<SessionPayload, "role" | "assignedCategory">,
+  category: string
+): boolean {
+  if (session.role === "superadmin") return true;
+  return Boolean(session.assignedCategory && session.assignedCategory === category);
 }
 
 export function signSessionToken(payload: Omit<SessionPayload, "exp">): string {
@@ -70,6 +93,7 @@ export function verifySessionToken(token: string | undefined): SessionPayload | 
       Buffer.from(encoded, "base64url").toString("utf8")
     ) as SessionPayload;
     if (!parsed.exp || parsed.exp < Date.now()) return null;
+    if (typeof parsed.uid !== "number" || !Number.isInteger(parsed.uid)) return null;
     return parsed;
   } catch {
     return null;
@@ -79,5 +103,35 @@ export function verifySessionToken(token: string | undefined): SessionPayload | 
 export async function getAdminSession(): Promise<SessionPayload | null> {
   const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
-  return verifySessionToken(token);
+  const verified = verifySessionToken(token);
+  if (!verified) return null;
+
+  try {
+    const [row] = await db
+      .select({
+        id: admins.id,
+        username: admins.username,
+        displayName: admins.displayName,
+        role: admins.role,
+        assignedCategory: admins.assignedCategory,
+      })
+      .from(admins)
+      .where(eq(admins.id, verified.uid))
+      .limit(1);
+
+    if (!row || !isValidAdminRole(row.role)) return null;
+
+    return {
+      uid: row.id,
+      username: row.username,
+      displayName: row.displayName,
+      role: row.role,
+      assignedCategory:
+        row.role === "category_admin" ? row.assignedCategory || null : null,
+      exp: verified.exp,
+    };
+  } catch (err) {
+    console.error("getAdminSession lookup error:", err);
+    return null;
+  }
 }

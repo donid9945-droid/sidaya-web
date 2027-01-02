@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { complaints } from "@/db/schema";
-import { getAdminSession } from "@/lib/auth";
+import { canAccessCategory, getAdminSession } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +22,7 @@ export async function GET(
         photoData: complaints.photoData,
         photoMime: complaints.photoMime,
         isPublic: complaints.isPublic,
+        category: complaints.category,
       })
       .from(complaints)
       .where(eq(complaints.id, numericId))
@@ -33,7 +34,7 @@ export async function GET(
 
     if (!row.isPublic) {
       const session = await getAdminSession();
-      if (!session) {
+      if (!session || !canAccessCategory(session, row.category)) {
         return new NextResponse("Akses ditolak", { status: 403 });
       }
     }

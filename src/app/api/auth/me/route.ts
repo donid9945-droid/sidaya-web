@@ -13,8 +13,11 @@ export async function GET() {
     data: {
       authenticated: true,
       user: {
+        id: session.uid,
         username: session.username,
         displayName: session.displayName,
+        role: session.role,
+        assignedCategory: session.assignedCategory,
       },
     },
   });

@@ -95,6 +95,70 @@ export const loginSchema = z.object({
   password: z.string().min(1, "Kata sandi wajib diisi.").max(128),
 });
 
+export const ADMIN_ROLES = ["superadmin", "category_admin"] as const;
+
+export const createAdminUserSchema = z
+  .object({
+    username: z
+      .string()
+      .trim()
+      .min(3, "Username minimal 3 karakter.")
+      .max(64, "Username maksimal 64 karakter.")
+      .regex(
+        /^[a-zA-Z0-9._-]+$/,
+        "Username hanya boleh huruf, angka, titik, garis bawah, atau strip."
+      ),
+    displayName: z
+      .string()
+      .trim()
+      .min(2, "Nama tampilan minimal 2 karakter.")
+      .max(120, "Nama tampilan maksimal 120 karakter."),
+    password: z
+      .string()
+      .min(6, "Kata sandi minimal 6 karakter.")
+      .max(128, "Kata sandi maksimal 128 karakter."),
+    role: z.enum(ADMIN_ROLES).default("category_admin"),
+    assignedCategory: z.enum(COMPLAINT_CATEGORIES).nullable().optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.role === "category_admin" && !data.assignedCategory) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["assignedCategory"],
+        message: "Kategori laporan wajib dipilih untuk admin kategori.",
+      });
+    }
+  });
+
+export const updateAdminUserSchema = z
+  .object({
+    displayName: z
+      .string()
+      .trim()
+      .min(2, "Nama tampilan minimal 2 karakter.")
+      .max(120, "Nama tampilan maksimal 120 karakter."),
+    password: z
+      .string()
+      .max(128, "Kata sandi maksimal 128 karakter.")
+      .optional()
+      .default("")
+      .refine(
+        (val) => val === "" || val.length >= 6,
+        "Kata sandi baru minimal 6 karakter."
+      ),
+    role: z.enum(ADMIN_ROLES),
+    assignedCategory: z.enum(COMPLAINT_CATEGORIES).nullable().optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.role === "category_admin" && !data.assignedCategory) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["assignedCategory"],
+        message: "Kategori laporan wajib dipilih untuk admin kategori.",
+      });
+    }
+  });
+
 export function normalizeWhatsappDigits(raw: string): string {
   const digits = raw.replace(/[^0-9]/g, "");
   if (digits.startsWith("0")) return `62${digits.slice(1)}`;

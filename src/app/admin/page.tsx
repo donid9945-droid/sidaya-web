@@ -12,10 +12,14 @@ import {
   Plus,
   RefreshCw,
   Search,
+  ShieldCheck,
   Trash2,
+  UserPlus,
+  Users,
   X,
 } from "lucide-react";
 import {
+  COMPLAINT_CATEGORIES,
   COMPLAINT_STATUSES,
   EMERGENCY_CATEGORIES,
   formatCategoryLabel,
@@ -25,9 +29,23 @@ import { invalidateClientCachePrefix } from "@/lib/cache";
 import { StatusBadge } from "@/components/StatusBadge";
 import { useToast } from "@/components/ToastProvider";
 
+type AdminRole = "superadmin" | "category_admin";
+
 interface AdminUserInfo {
+  id: number;
   username: string;
   displayName: string;
+  role: AdminRole;
+  assignedCategory: string | null;
+}
+
+interface AdminAccount {
+  id: number;
+  username: string;
+  displayName: string;
+  role: AdminRole;
+  assignedCategory: string | null;
+  createdAt: string;
 }
 
 interface AdminComplaint {
@@ -76,10 +94,19 @@ const EMPTY_CONTACT = {
   isActive: true,
 };
 
+const EMPTY_ADMIN_FORM = {
+  username: "",
+  displayName: "",
+  password: "",
+  role: "category_admin" as AdminRole,
+  assignedCategory: COMPLAINT_CATEGORIES[0] as string,
+};
+
 export default function AdminPage() {
   const { showToast } = useToast();
   const [authChecked, setAuthChecked] = useState(false);
   const [user, setUser] = useState<AdminUserInfo | null>(null);
+  const isSuper = user?.role === "superadmin";
 
   // Login state
   const [username, setUsername] = useState("");
@@ -87,7 +114,7 @@ export default function AdminPage() {
   const [loggingIn, setLoggingIn] = useState(false);
 
   // Tabs
-  const [tab, setTab] = useState<"complaints" | "contacts">("complaints");
+  const [tab, setTab] = useState<"complaints" | "contacts" | "admins">("complaints");
 
   // Complaints state
   const [complaints, setComplaints] = useState<AdminComplaint[]>([]);
@@ -99,6 +126,7 @@ export default function AdminPage() {
   });
   const [loadingComplaints, setLoadingComplaints] = useState(false);
   const [statusFilter, setStatusFilter] = useState("Semua");
+  const [categoryFilter, setCategoryFilter] = useState("Semua");
   const [searchQ, setSearchQ] = useState("");
   const [appliedQ, setAppliedQ] = useState("");
 
@@ -112,7 +140,7 @@ export default function AdminPage() {
 
   // Confirm delete modal (custom anti-confirm())
   const [deleteTarget, setDeleteTarget] = useState<{
-    type: "complaint" | "contact";
+    type: "complaint" | "contact" | "admin";
     id: number;
     label: string;
   } | null>(null);
@@ -125,6 +153,14 @@ export default function AdminPage() {
   const [editingContactId, setEditingContactId] = useState<number | null>(null);
   const [contactForm, setContactForm] = useState(EMPTY_CONTACT);
   const [savingContact, setSavingContact] = useState(false);
+
+  // Admin accounts state (superadmin only)
+  const [adminAccounts, setAdminAccounts] = useState<AdminAccount[]>([]);
+  const [loadingAdmins, setLoadingAdmins] = useState(false);
+  const [adminModalOpen, setAdminModalOpen] = useState(false);
+  const [editingAdminId, setEditingAdminId] = useState<number | null>(null);
+  const [adminForm, setAdminForm] = useState(EMPTY_ADMIN_FORM);
+  const [savingAdmin, setSavingAdmin] = useState(false);
 
   useEffect(() => {
     fetch("/api/auth/me")
@@ -142,6 +178,9 @@ export default function AdminPage() {
     try {
       const params = new URLSearchParams({ limit: "30" });
       if (statusFilter !== "Semua") params.set("status", statusFilter);
+      if (isSuper && categoryFilter !== "Semua") {
+        params.set("category", categoryFilter);
+      }
       if (appliedQ) params.set("q", appliedQ);
       const res = await fetch(`/api/admin/complaints?${params.toString()}`);
       const json = await res.json();
@@ -160,7 +199,7 @@ export default function AdminPage() {
     } finally {
       setLoadingComplaints(false);
     }
-  }, [statusFilter, appliedQ, showToast]);
+  }, [statusFilter, categoryFilter, appliedQ, isSuper, showToast]);
 
   const loadContacts = useCallback(async () => {
     setLoadingContacts(true);
@@ -183,11 +222,44 @@ export default function AdminPage() {
     }
   }, [showToast]);
 
+  const loadAdminAccounts = useCallback(async () => {
+    if (!isSuper) return;
+    setLoadingAdmins(true);
+    try {
+      const res = await fetch("/api/admin/users");
+      const json = await res.json();
+      if (res.status === 401) {
+        setUser(null);
+        return;
+      }
+      if (!res.ok || !json.ok) {
+        showToast(json.message || "Gagal memuat daftar akun admin.", "error");
+        return;
+      }
+      setAdminAccounts(json.data.items);
+    } catch {
+      showToast("Gagal terhubung ke server.", "error");
+    } finally {
+      setLoadingAdmins(false);
+    }
+  }, [isSuper, showToast]);
+
   useEffect(() => {
     if (!user) return;
     loadComplaints();
     loadContacts();
-  }, [user, loadComplaints, loadContacts]);
+    if (user.role === "superadmin") {
+      loadAdminAccounts();
+    } else {
+      setAdminAccounts([]);
+    }
+  }, [user, loadComplaints, loadContacts, loadAdminAccounts]);
+
+  useEffect(() => {
+    if (user && user.role !== "superadmin" && tab === "admins") {
+      setTab("complaints");
+    }
+  }, [user, tab]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -205,6 +277,11 @@ export default function AdminPage() {
         return;
       }
       setUser(json.data);
+      setTab("complaints");
+      setCategoryFilter("Semua");
+      setStatusFilter("Semua");
+      setSearchQ("");
+      setAppliedQ("");
       setPassword("");
       showToast("Berhasil masuk ke panel aparatur desa.", "success");
     } catch {
@@ -217,6 +294,15 @@ export default function AdminPage() {
   const handleLogout = async () => {
     await fetch("/api/auth/logout", { method: "POST" });
     setUser(null);
+    setTab("complaints");
+    setComplaints([]);
+    setContacts([]);
+    setAdminAccounts([]);
+    setCategoryFilter("Semua");
+    setStatusFilter("Semua");
+    setSearchQ("");
+    setAppliedQ("");
+    setStats({ total: 0, menunggu: 0, diproses: 0, selesai: 0 });
     showToast("Anda telah keluar.", "info");
   };
 
@@ -265,7 +351,9 @@ export default function AdminPage() {
       const url =
         deleteTarget.type === "complaint"
           ? `/api/admin/complaints/${deleteTarget.id}`
-          : `/api/admin/emergency-contacts/${deleteTarget.id}`;
+          : deleteTarget.type === "contact"
+          ? `/api/admin/emergency-contacts/${deleteTarget.id}`
+          : `/api/admin/users/${deleteTarget.id}`;
       const res = await fetch(url, { method: "DELETE" });
       const json = await res.json();
       if (!res.ok || !json.ok) {
@@ -276,9 +364,11 @@ export default function AdminPage() {
         invalidateClientCachePrefix("complaints:");
         invalidateClientCachePrefix("map:");
         loadComplaints();
-      } else {
+      } else if (deleteTarget.type === "contact") {
         invalidateClientCachePrefix("emergency:");
         loadContacts();
+      } else {
+        loadAdminAccounts();
       }
       showToast(json.message || "Data berhasil dihapus.", "success");
       setDeleteTarget(null);
@@ -286,6 +376,90 @@ export default function AdminPage() {
       showToast("Terjadi gangguan koneksi.", "error");
     } finally {
       setDeleting(false);
+    }
+  };
+
+  const openAddAdmin = () => {
+    setEditingAdminId(null);
+    setAdminForm(EMPTY_ADMIN_FORM);
+    setAdminModalOpen(true);
+  };
+
+  const openEditAdmin = (acc: AdminAccount) => {
+    setEditingAdminId(acc.id);
+    setAdminForm({
+      username: acc.username,
+      displayName: acc.displayName,
+      password: "",
+      role: acc.role,
+      assignedCategory: acc.assignedCategory || (COMPLAINT_CATEGORIES[0] as string),
+    });
+    setAdminModalOpen(true);
+  };
+
+  const handleSaveAdmin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (savingAdmin) return;
+    setSavingAdmin(true);
+    try {
+      const url = editingAdminId
+        ? `/api/admin/users/${editingAdminId}`
+        : "/api/admin/users";
+      const method = editingAdminId ? "PATCH" : "POST";
+
+      const payload = editingAdminId
+        ? {
+            displayName: adminForm.displayName.trim(),
+            password: adminForm.password,
+            role: adminForm.role,
+            assignedCategory:
+              adminForm.role === "category_admin"
+                ? adminForm.assignedCategory
+                : null,
+          }
+        : {
+            username: adminForm.username.trim(),
+            displayName: adminForm.displayName.trim(),
+            password: adminForm.password,
+            role: adminForm.role,
+            assignedCategory:
+              adminForm.role === "category_admin"
+                ? adminForm.assignedCategory
+                : null,
+          };
+
+      const res = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.ok) {
+        showToast(json.message || "Gagal menyimpan akun admin.", "error");
+        return;
+      }
+      setAdminModalOpen(false);
+      showToast(
+        json.message ||
+          (editingAdminId
+            ? "Akun admin diperbarui."
+            : "Akun admin ditambahkan."),
+        "success"
+      );
+      if (editingAdminId && editingAdminId === user?.id && json.data) {
+        setUser({
+          id: json.data.id,
+          username: json.data.username,
+          displayName: json.data.displayName,
+          role: json.data.role,
+          assignedCategory: json.data.assignedCategory,
+        });
+      }
+      loadAdminAccounts();
+    } catch {
+      showToast("Terjadi gangguan koneksi.", "error");
+    } finally {
+      setSavingAdmin(false);
     }
   };
 
@@ -425,13 +599,36 @@ export default function AdminPage() {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-[#047857]">
-            Panel Pengelolaan Resmi
-          </p>
+        <div className="space-y-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-xs font-bold uppercase tracking-wider text-[#047857]">
+              Panel Pengelolaan Resmi
+            </p>
+            <span
+              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
+                isSuper
+                  ? "bg-emerald-50 text-[#047857] border-emerald-200"
+                  : "bg-sky-50 text-sky-700 border-sky-200"
+              }`}
+            >
+              <ShieldCheck className="w-3.5 h-3.5" />
+              {isSuper
+                ? "Superadmin • Semua Kategori"
+                : `Admin • ${formatCategoryLabel(user.assignedCategory || "")}`}
+            </span>
+          </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
             Halo, {user.displayName}
           </h1>
+          {!isSuper && user.assignedCategory && (
+            <p className="text-xs sm:text-sm text-slate-600">
+              Statistik dan daftar pengaduan di bawah hanya menampilkan kategori{" "}
+              <strong className="text-slate-900">
+                {formatCategoryLabel(user.assignedCategory)}
+              </strong>
+              .
+            </p>
+          )}
         </div>
         <button
           type="button"
@@ -472,7 +669,7 @@ export default function AdminPage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex items-center gap-2 border-b border-[#dbe7e1] pb-2">
+      <div className="flex flex-wrap items-center gap-2 border-b border-[#dbe7e1] pb-2">
         <button
           type="button"
           onClick={() => setTab("complaints")}
@@ -496,6 +693,20 @@ export default function AdminPage() {
           <PhoneCall className="w-4 h-4" />
           Kontak Darurat ({contacts.length})
         </button>
+        {isSuper && (
+          <button
+            type="button"
+            onClick={() => setTab("admins")}
+            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-bold cursor-pointer ${
+              tab === "admins"
+                ? "bg-[#023b2a] text-white"
+                : "bg-white text-slate-700 border border-[#dbe7e1] hover:bg-emerald-50"
+            }`}
+          >
+            <Users className="w-4 h-4" />
+            Kelola Admin ({adminAccounts.length})
+          </button>
+        )}
       </div>
 
       {tab === "complaints" ? (
@@ -526,7 +737,21 @@ export default function AdminPage() {
               </button>
             </form>
 
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
+              {isSuper && (
+                <select
+                  value={categoryFilter}
+                  onChange={(e) => setCategoryFilter(e.target.value)}
+                  className="px-3.5 py-2.5 rounded-xl border border-[#ceddd6] bg-white text-sm"
+                >
+                  <option value="Semua">Semua Kategori</option>
+                  {COMPLAINT_CATEGORIES.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {formatCategoryLabel(cat)}
+                    </option>
+                  ))}
+                </select>
+              )}
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
@@ -645,7 +870,7 @@ export default function AdminPage() {
             </table>
           </div>
         </div>
-      ) : (
+      ) : tab === "contacts" ? (
         <div className="space-y-4">
           <div className="flex items-center justify-between gap-3">
             <p className="text-sm text-slate-600">
@@ -726,6 +951,280 @@ export default function AdminPage() {
                 </div>
               ))
             )}
+          </div>
+        </div>
+      ) : isSuper ? (
+        <div className="space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <p className="text-sm text-slate-600">
+              Buat akun admin per kategori agar setiap petugas hanya melihat dan
+              memproses aduan sesuai bidangnya.
+            </p>
+            <button
+              type="button"
+              onClick={openAddAdmin}
+              className="self-start sm:self-center inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#009e66] hover:bg-[#008858] text-white text-sm font-bold cursor-pointer"
+            >
+              <UserPlus className="w-4 h-4" />
+              Tambah Admin
+            </button>
+          </div>
+
+          <div className="bg-white rounded-2xl border border-[#dbe7e1] shadow-sm overflow-x-auto">
+            <table className="fluid-table text-left">
+              <thead className="bg-[#f4f8f6] border-b border-[#dbe7e1] text-slate-600 uppercase text-[11px] tracking-wider">
+                <tr>
+                  <th className="py-3 px-4">Akun &amp; Nama</th>
+                  <th className="py-3 px-4">Peran</th>
+                  <th className="py-3 px-4">Cakupan Kategori</th>
+                  <th className="py-3 px-4">Dibuat</th>
+                  <th className="py-3 px-4 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {adminAccounts.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={5}
+                      className="py-10 text-center text-slate-500 text-sm"
+                    >
+                      {loadingAdmins
+                        ? "Memuat daftar akun admin..."
+                        : "Belum ada akun admin terdaftar."}
+                    </td>
+                  </tr>
+                ) : (
+                  adminAccounts.map((acc) => {
+                    const isSelf = acc.id === user?.id;
+                    return (
+                      <tr key={acc.id} className="hover:bg-slate-50/80 align-middle">
+                        <td className="py-3.5 px-4">
+                          <p className="font-bold text-slate-900">
+                            {acc.displayName}
+                            {isSelf && (
+                              <span className="ml-2 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-[#047857] border border-emerald-200">
+                                Anda
+                              </span>
+                            )}
+                          </p>
+                          <p className="text-xs text-slate-500 mt-0.5">
+                            @{acc.username}
+                          </p>
+                        </td>
+                        <td className="py-3.5 px-4 whitespace-nowrap">
+                          <span
+                            className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold border ${
+                              acc.role === "superadmin"
+                                ? "bg-emerald-50 text-[#047857] border-emerald-200"
+                                : "bg-sky-50 text-sky-700 border-sky-200"
+                            }`}
+                          >
+                            {acc.role === "superadmin"
+                              ? "Superadmin"
+                              : "Admin Kategori"}
+                          </span>
+                        </td>
+                        <td className="py-3.5 px-4 text-sm text-slate-700">
+                          {acc.role === "superadmin"
+                            ? "Semua Kategori"
+                            : acc.assignedCategory
+                            ? formatCategoryLabel(acc.assignedCategory)
+                            : "-"}
+                        </td>
+                        <td className="py-3.5 px-4 text-xs text-slate-500 whitespace-nowrap">
+                          {formatIndonesianDate(acc.createdAt)}
+                        </td>
+                        <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => openEditAdmin(acc)}
+                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-[#047857] text-xs font-bold cursor-pointer"
+                            >
+                              <Edit3 className="w-3.5 h-3.5" />
+                              Edit
+                            </button>
+                            {!isSelf && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setDeleteTarget({
+                                    type: "admin",
+                                    id: acc.id,
+                                    label: `${acc.displayName} (@${acc.username})`,
+                                  })
+                                }
+                                className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 cursor-pointer"
+                                aria-label={`Hapus akun ${acc.username}`}
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Modal Tambah/Edit Akun Admin */}
+      {adminModalOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-sm p-4 flex items-center justify-center">
+          <div className="bg-white rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-xl">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-extrabold text-slate-900">
+                {editingAdminId ? "Edit Akun Admin" : "Tambah Akun Admin"}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setAdminModalOpen(false)}
+                className="p-1.5 rounded-lg hover:bg-slate-100 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveAdmin} className="space-y-3.5">
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-700">
+                  Username *
+                </label>
+                <input
+                  type="text"
+                  required
+                  disabled={editingAdminId !== null}
+                  value={adminForm.username}
+                  onChange={(e) =>
+                    setAdminForm((f) => ({ ...f, username: e.target.value }))
+                  }
+                  placeholder="mis. admin_penerangan"
+                  className="w-full px-3 py-2 rounded-xl border border-[#ceddd6] text-sm disabled:bg-slate-100 disabled:text-slate-500"
+                />
+                {!editingAdminId && (
+                  <p className="text-[11px] text-slate-500">
+                    Gunakan huruf, angka, titik, garis bawah, atau tanda strip.
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-700">
+                  Nama Tampilan *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={adminForm.displayName}
+                  onChange={(e) =>
+                    setAdminForm((f) => ({ ...f, displayName: e.target.value }))
+                  }
+                  placeholder="mis. Petugas Penerangan"
+                  className="w-full px-3 py-2 rounded-xl border border-[#ceddd6] text-sm"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-700">
+                  {editingAdminId ? "Kata Sandi Baru (Opsional)" : "Kata Sandi *"}
+                </label>
+                <input
+                  type="password"
+                  required={editingAdminId === null}
+                  minLength={editingAdminId === null ? 6 : undefined}
+                  value={adminForm.password}
+                  onChange={(e) =>
+                    setAdminForm((f) => ({ ...f, password: e.target.value }))
+                  }
+                  autoComplete="new-password"
+                  placeholder={
+                    editingAdminId
+                      ? "Kosongkan jika tidak ingin mengubah kata sandi"
+                      : "Minimal 6 karakter"
+                  }
+                  className="w-full px-3 py-2 rounded-xl border border-[#ceddd6] text-sm"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-slate-700">
+                    Peran Akun *
+                  </label>
+                  <select
+                    value={adminForm.role}
+                    disabled={editingAdminId !== null && editingAdminId === user?.id}
+                    onChange={(e) =>
+                      setAdminForm((f) => ({
+                        ...f,
+                        role: e.target.value as AdminRole,
+                      }))
+                    }
+                    className="w-full px-3 py-2 rounded-xl border border-[#ceddd6] text-sm disabled:bg-slate-100 disabled:text-slate-500"
+                  >
+                    <option value="category_admin">Admin Kategori</option>
+                    <option value="superadmin">Superadmin (Semua)</option>
+                  </select>
+                </div>
+
+                {adminForm.role === "category_admin" && (
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-slate-700">
+                      Kategori Laporan *
+                    </label>
+                    <select
+                      value={adminForm.assignedCategory}
+                      onChange={(e) =>
+                        setAdminForm((f) => ({
+                          ...f,
+                          assignedCategory: e.target.value,
+                        }))
+                      }
+                      className="w-full px-3 py-2 rounded-xl border border-[#ceddd6] text-sm"
+                    >
+                      {COMPLAINT_CATEGORIES.map((cat) => (
+                        <option key={cat} value={cat}>
+                          {formatCategoryLabel(cat)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+              </div>
+
+              {adminForm.role === "category_admin" && (
+                <p className="text-xs text-sky-700 bg-sky-50 border border-sky-200 rounded-xl px-3 py-2">
+                  Akun ini hanya bisa melihat, menghitung statistik, memproses,
+                  dan menghapus laporan dari kategori{" "}
+                  <strong>
+                    {formatCategoryLabel(adminForm.assignedCategory)}
+                  </strong>
+                  . Tab Kontak Darurat tetap dapat diakses.
+                </p>
+              )}
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setAdminModalOpen(false)}
+                  className="px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 cursor-pointer"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingAdmin}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#009e66] hover:bg-[#008858] text-white text-sm font-bold disabled:opacity-60 cursor-pointer"
+                >
+                  {savingAdmin && <Loader2 className="w-4 h-4 animate-spin" />}
+                  {editingAdminId ? "Simpan Perubahan" : "Buat Akun Admin"}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

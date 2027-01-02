@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { admins } from "@/db/schema";
 import {
   SESSION_COOKIE_NAME,
+  isValidAdminRole,
   signSessionToken,
   verifyPassword,
 } from "@/lib/auth";
@@ -36,17 +37,42 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    if (!isValidAdminRole(user.role)) {
+      return NextResponse.json(
+        { ok: false, message: "Peran akun tidak valid. Hubungi superadmin." },
+        { status: 403 }
+      );
+    }
+
+    const assignedCategory =
+      user.role === "category_admin" ? user.assignedCategory || null : null;
+
+    if (user.role === "category_admin" && !assignedCategory) {
+      return NextResponse.json(
+        {
+          ok: false,
+          message: "Akun admin kategori belum memiliki kategori tugas.",
+        },
+        { status: 403 }
+      );
+    }
+
     const token = signSessionToken({
       uid: user.id,
       username: user.username,
       displayName: user.displayName,
+      role: user.role,
+      assignedCategory,
     });
 
     const res = NextResponse.json({
       ok: true,
       data: {
+        id: user.id,
         username: user.username,
         displayName: user.displayName,
+        role: user.role,
+        assignedCategory,
       },
     });
 

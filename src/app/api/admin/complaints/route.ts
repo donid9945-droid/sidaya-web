@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { and, count, desc, eq, ilike, or, SQL } from "drizzle-orm";
 import { db } from "@/db";
 import { complaints } from "@/db/schema";
-import { getAdminSession } from "@/lib/auth";
+import { getAdminSession, isSuperAdmin } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -15,11 +15,19 @@ export async function GET(req: NextRequest) {
     );
   }
 
+  const superAdmin = isSuperAdmin(session);
+  if (!superAdmin && !session.assignedCategory) {
+    return NextResponse.json(
+      { ok: false, message: "Akun belum memiliki kategori aduan yang ditugaskan." },
+      { status: 403 }
+    );
+  }
+
   try {
     const { searchParams } = new URL(req.url);
     const q = (searchParams.get("q") || "").trim();
     const status = (searchParams.get("status") || "").trim();
-    const category = (searchParams.get("category") || "").trim();
+    const requestedCategory = (searchParams.get("category") || "").trim();
     const page = Math.max(1, Number.parseInt(searchParams.get("page") || "1", 10) || 1);
     const limit = Math.min(
       50,
@@ -27,9 +35,19 @@ export async function GET(req: NextRequest) {
     );
     const offset = (page - 1) * limit;
 
+    const categoryScope =
+      !superAdmin && session.assignedCategory
+        ? eq(complaints.category, session.assignedCategory)
+        : undefined;
+
     const conditions: SQL[] = [];
+    if (categoryScope) {
+      conditions.push(categoryScope);
+    } else if (requestedCategory && requestedCategory !== "Semua") {
+      conditions.push(eq(complaints.category, requestedCategory));
+    }
+
     if (status && status !== "Semua") conditions.push(eq(complaints.status, status));
-    if (category && category !== "Semua") conditions.push(eq(complaints.category, category));
     if (q) {
       const pattern = `%${q}%`;
       const cond = or(
@@ -56,19 +74,25 @@ export async function GET(req: NextRequest) {
       .limit(limit)
       .offset(offset);
 
+    const withScope = (statusCond: SQL) =>
+      categoryScope ? and(categoryScope, statusCond) : statusCond;
+
     const [waitingRow] = await db
       .select({ value: count() })
       .from(complaints)
-      .where(eq(complaints.status, "Menunggu"));
+      .where(withScope(eq(complaints.status, "Menunggu")));
     const [processRow] = await db
       .select({ value: count() })
       .from(complaints)
-      .where(eq(complaints.status, "Diproses"));
+      .where(withScope(eq(complaints.status, "Diproses")));
     const [doneRow] = await db
       .select({ value: count() })
       .from(complaints)
-      .where(eq(complaints.status, "Selesai"));
-    const [allRow] = await db.select({ value: count() }).from(complaints);
+      .where(withScope(eq(complaints.status, "Selesai")));
+    const [allRow] = await db
+      .select({ value: count() })
+      .from(complaints)
+      .where(categoryScope);
 
     return NextResponse.json({
       ok: true,

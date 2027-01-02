@@ -61,6 +61,8 @@ export const admins = pgTable("admins", {
   username: varchar("username", { length: 64 }).notNull().unique(),
   displayName: varchar("display_name", { length: 120 }).notNull(),
   passwordHash: text("password_hash").notNull(),
+  role: varchar("role", { length: 32 }).notNull().default("superadmin"),
+  assignedCategory: varchar("assigned_category", { length: 64 }),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 

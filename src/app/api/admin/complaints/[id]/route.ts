@@ -3,7 +3,7 @@ import { revalidateTag } from "next/cache";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { complaintLogs, complaints } from "@/db/schema";
-import { getAdminSession } from "@/lib/auth";
+import { canAccessCategory, getAdminSession } from "@/lib/auth";
 import { updateComplaintAdminSchema } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
@@ -43,6 +43,13 @@ export async function PATCH(
       return NextResponse.json(
         { ok: false, message: "Laporan tidak ditemukan." },
         { status: 404 }
+      );
+    }
+
+    if (!canAccessCategory(session, existing.category)) {
+      return NextResponse.json(
+        { ok: false, message: "Anda tidak memiliki akses ke kategori laporan ini." },
+        { status: 403 }
       );
     }
 
@@ -100,6 +107,30 @@ export async function DELETE(
     const numericId = Number.parseInt(id, 10);
     if (Number.isNaN(numericId) || numericId <= 0) {
       return NextResponse.json({ ok: false, message: "ID tidak valid." }, { status: 400 });
+    }
+
+    const [existing] = await db
+      .select({
+        id: complaints.id,
+        ticketCode: complaints.ticketCode,
+        category: complaints.category,
+      })
+      .from(complaints)
+      .where(eq(complaints.id, numericId))
+      .limit(1);
+
+    if (!existing) {
+      return NextResponse.json(
+        { ok: false, message: "Laporan tidak ditemukan." },
+        { status: 404 }
+      );
+    }
+
+    if (!canAccessCategory(session, existing.category)) {
+      return NextResponse.json(
+        { ok: false, message: "Anda tidak memiliki akses ke kategori laporan ini." },
+        { status: 403 }
+      );
     }
 
     const [deleted] = await db
