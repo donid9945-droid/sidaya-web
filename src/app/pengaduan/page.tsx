@@ -6,7 +6,6 @@ import { useRef, useState } from "react";
 import {
   Camera,
   CheckCircle2,
-  Copy,
   Crosshair,
   FilePlus2,
   Loader2,
@@ -180,16 +179,6 @@ export default function PengaduanPage() {
     setPhotoSizeKB(0);
   };
 
-  const copyTicket = async () => {
-    if (!submittedTicket) return;
-    try {
-      await navigator.clipboard.writeText(submittedTicket);
-      showToast("Nomor tiket disalin ke clipboard.", "success");
-    } catch {
-      showToast("Silakan salin nomor tiket secara manual.", "info");
-    }
-  };
-
   if (submittedTicket) {
     return (
       <div className="max-w-2xl mx-auto px-4 sm:px-6 py-12">
@@ -202,23 +191,9 @@ export default function PengaduanPage() {
               Pengaduan Berhasil Dikirim!
             </h1>
             <p className="text-sm sm:text-base text-slate-600">
-              Simpan nomor tiket berikut untuk memantau proses tindak lanjut
-              laporan Anda kapan saja.
+              Aduan sudah diterima. Pantau perkembangannya lewat tombol Lacak
+              Status Laporan.
             </p>
-          </div>
-
-          <div className="bg-[#f2f8f5] border border-emerald-200 rounded-2xl p-5 inline-flex flex-col sm:flex-row items-center gap-4">
-            <span className="text-2xl sm:text-3xl font-extrabold tracking-wide text-[#047857]">
-              {submittedTicket}
-            </span>
-            <button
-              type="button"
-              onClick={copyTicket}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-emerald-300 text-emerald-800 text-sm font-semibold hover:bg-emerald-50 cursor-pointer"
-            >
-              <Copy className="w-4 h-4" />
-              Salin Kode
-            </button>
           </div>
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
