@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import {
   Edit3,
-  ExternalLink,
   Loader2,
   Lock,
   LogOut,
@@ -613,8 +612,8 @@ export default function AdminPage() {
             >
               <ShieldCheck className="w-3.5 h-3.5" />
               {isSuper
-                ? "Superadmin • Semua Kategori"
-                : `Admin • ${formatCategoryLabel(user.assignedCategory || "")}`}
+                ? "Superadmin|Semua kategori"
+                : `Admin|${formatCategoryLabel(user.assignedCategory || "")}`}
             </span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
@@ -781,7 +780,7 @@ export default function AdminPage() {
             <table className="fluid-table text-left">
               <thead className="bg-[#f4f8f6] border-b border-[#dbe7e1] text-slate-600 uppercase text-[11px] tracking-wider">
                 <tr>
-                  <th className="py-3 px-4">Tiket &amp; Waktu</th>
+                  <th className="py-3 px-4">Waktu</th>
                   <th className="py-3 px-4">Judul &amp; Lokasi</th>
                   <th className="py-3 px-4">Pelapor &amp; WA</th>
                   <th className="py-3 px-4">Status</th>
@@ -804,21 +803,14 @@ export default function AdminPage() {
                   complaints.map((c) => (
                     <tr key={c.id} className="hover:bg-slate-50/80 align-top">
                       <td className="py-3.5 px-4 whitespace-nowrap">
-                        <Link
-                          href={`/lacak/${encodeURIComponent(c.ticketCode)}`}
-                          className="font-bold text-[#047857] hover:underline inline-flex items-center gap-1"
-                        >
-                          {c.ticketCode}
-                          <ExternalLink className="w-3 h-3" />
-                        </Link>
-                        <p className="text-[11px] text-slate-400 mt-0.5">
+                        <p className="text-xs text-slate-600">
                           {formatIndonesianDate(c.createdAt)}
                         </p>
                       </td>
                       <td className="py-3.5 px-4 min-w-[200px]">
                         <p className="font-bold text-slate-900">{c.title}</p>
                         <p className="text-xs text-slate-500 mt-0.5">
-                          {formatCategoryLabel(c.category)} • {c.locationText}
+                          {formatCategoryLabel(c.category)} | {c.locationText}
                         </p>
                       </td>
                       <td className="py-3.5 px-4 whitespace-nowrap">
