@@ -37,7 +37,7 @@ export function Footer() {
             </li>
             <li>
               <Link href="/transparansi" className="hover:text-white">
-                Transparansi &amp; Lacak Tiket
+                Transparansi &amp; Lacak Aduan
               </Link>
             </li>
             <li>

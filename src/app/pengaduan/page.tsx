@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import {
   Camera,
   CheckCircle2,
@@ -38,9 +38,7 @@ export default function PengaduanPage() {
   const { showToast } = useToast();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  const [nextTicketPreview, setNextTicketPreview] = useState("Otomatis dibuat");
   const [category, setCategory] = useState<string>(COMPLAINT_CATEGORIES[0]);
-  const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [isAnonymous, setIsAnonymous] = useState(false);
   const [reporterName, setReporterName] = useState("");
@@ -57,19 +55,6 @@ export default function PengaduanPage() {
 
   const [submitting, setSubmitting] = useState(false);
   const [submittedTicket, setSubmittedTicket] = useState<string | null>(null);
-
-  useEffect(() => {
-    fetch("/api/complaints/next-ticket")
-      .then((r) => r.json())
-      .then((res) => {
-        if (res.ok && res.data?.nextTicket) {
-          setNextTicketPreview(res.data.nextTicket);
-        }
-      })
-      .catch(() => {
-        // biarkan default preview
-      });
-  }, [submittedTicket]);
 
   const handleGetLocation = () => {
     if (!navigator.geolocation) {
@@ -132,10 +117,6 @@ export default function PengaduanPage() {
     e.preventDefault();
     if (submitting) return;
 
-    if (title.trim().length < 5) {
-      showToast("Judul pengaduan minimal 5 karakter.", "error");
-      return;
-    }
     if (description.trim().length < 10) {
       showToast("Uraian pengaduan minimal 10 karakter.", "error");
       return;
@@ -149,7 +130,6 @@ export default function PengaduanPage() {
     try {
       const payload = {
         category: String(category),
-        title: title.trim(),
         description: description.trim(),
         isAnonymous: Boolean(isAnonymous),
         reporterName: isAnonymous ? "Anonim" : reporterName.trim(),
@@ -188,7 +168,6 @@ export default function PengaduanPage() {
 
   const resetForm = () => {
     setSubmittedTicket(null);
-    setTitle("");
     setDescription("");
     setLocationText("");
     setReporterName("");
@@ -266,67 +245,40 @@ export default function PengaduanPage() {
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-6">
-      <div className="bg-gradient-to-br from-[#034330] to-[#022e21] text-white rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="space-y-1.5">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-emerald-200 text-xs font-semibold">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#00e092]" />
-            Formulir Resmi SIDAYA
-          </span>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-            Kirim Pengaduan Masyarakat
-          </h1>
-          <p className="text-sm text-emerald-100/80 max-w-xl">
-            Lengkapi rincian keluhan beserta foto pendukung dan titik lokasi
-            agar aparatur desa dapat menindaklanjuti lebih cepat dan tepat.
-          </p>
-        </div>
-        <div className="bg-white/10 border border-white/15 rounded-2xl px-4 py-3 text-left sm:text-right shrink-0">
-          <p className="text-[11px] uppercase tracking-wider text-emerald-200/80 font-semibold">
-            Perkiraan Nomor Tiket
-          </p>
-          <p className="text-lg font-extrabold text-[#6ee7b7] mt-0.5">
-            {nextTicketPreview}
-          </p>
-        </div>
+      <div className="bg-gradient-to-br from-[#034330] to-[#022e21] text-white rounded-3xl p-6 sm:p-8 space-y-1.5">
+        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-emerald-200 text-xs font-semibold">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#00e092]" />
+          Formulir Resmi SIDAYA
+        </span>
+        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+          Kirim Pengaduan Masyarakat
+        </h1>
+        <p className="text-sm text-emerald-100/80 max-w-xl">
+          Lengkapi rincian keluhan beserta foto pendukung dan titik lokasi
+          agar aparatur desa dapat menindaklanjuti lebih cepat dan tepat.
+        </p>
       </div>
 
       <form
         onSubmit={handleSubmit}
         className="bg-white rounded-3xl border border-[#dbe7e1] p-6 sm:p-8 shadow-sm space-y-6"
       >
-        {/* Kategori & Judul */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="space-y-1.5">
-            <label className="text-sm font-bold text-slate-800 block">
-              Kategori Laporan <span className="text-rose-500">*</span>
-            </label>
-            <select
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-[#ceddd6] bg-white text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-            >
-              {COMPLAINT_CATEGORIES.map((cat) => (
-                <option key={cat} value={cat}>
-                  {formatCategoryLabel(cat)}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="md:col-span-2 space-y-1.5">
-            <label className="text-sm font-bold text-slate-800 block">
-              Judul Pengaduan <span className="text-rose-500">*</span>
-            </label>
-            <input
-              type="text"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="Contoh: Jalan berlubang di depan SD Negeri 01"
-              maxLength={180}
-              required
-              className="w-full px-3.5 py-2.5 rounded-xl border border-[#ceddd6] text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-            />
-          </div>
+        {/* Kategori */}
+        <div className="space-y-1.5">
+          <label className="text-sm font-bold text-slate-800 block">
+            Kategori Laporan <span className="text-rose-500">*</span>
+          </label>
+          <select
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+            className="w-full px-3.5 py-2.5 rounded-xl border border-[#ceddd6] bg-white text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+          >
+            {COMPLAINT_CATEGORIES.map((cat) => (
+              <option key={cat} value={cat}>
+                {formatCategoryLabel(cat)}
+              </option>
+            ))}
+          </select>
         </div>
 
         {/* Deskripsi */}

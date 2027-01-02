@@ -12,8 +12,9 @@ export const createComplaintSchema = z.object({
   title: z
     .string()
     .trim()
-    .min(5, "Judul minimal 5 karakter.")
-    .max(180, "Judul maksimal 180 karakter."),
+    .max(180, "Judul maksimal 180 karakter.")
+    .optional()
+    .default(""),
   description: z
     .string()
     .trim()

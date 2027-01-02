@@ -4,6 +4,7 @@ import { and, count, desc, eq, ilike, or, sql, SQL } from "drizzle-orm";
 import { db } from "@/db";
 import { complaintLogs, complaints } from "@/db/schema";
 import { createComplaintSchema } from "@/lib/validation";
+import { formatCategoryLabel } from "@/lib/constants";
 import { generateNextTicketCode } from "@/lib/ticket";
 
 export const dynamic = "force-dynamic";
@@ -109,6 +110,7 @@ export async function POST(req: NextRequest) {
     }
 
     const input = parsed.data;
+    const finalTitle = (input.title || "").trim() || formatCategoryLabel(input.category);
     const finalName = input.isAnonymous
       ? "Anonim"
       : (input.reporterName || "").trim() || "Warga";
@@ -130,7 +132,7 @@ export async function POST(req: NextRequest) {
           .values({
             ticketCode,
             category: input.category,
-            title: input.title,
+            title: finalTitle,
             description: input.description,
             reporterName: finalName,
             reporterPhone: cleanPhone,
