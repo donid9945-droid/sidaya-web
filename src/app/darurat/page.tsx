@@ -9,7 +9,6 @@ import {
   MessageCircle,
   Phone,
   PhoneCall,
-  RefreshCw,
   Search,
   Shield,
   Zap,
@@ -99,29 +98,19 @@ export default function KontakDaruratPage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-      <div className="bg-gradient-to-br from-[#034330] to-[#022e21] text-white rounded-3xl p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="space-y-2">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-500/20 border border-rose-300/30 text-rose-100 text-xs font-bold">
-            <PhoneCall className="w-3.5 h-3.5" />
-            Terintegrasi Langsung ke WhatsApp
-          </span>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-            Kontak Darurat Desa
-          </h1>
-          <p className="text-sm text-emerald-100/80 max-w-2xl">
-            Hubungi layanan ambulans desa, Babinsa, Bhabinkamtibmas, PLN, Damkar,
-            hingga kantor desa dengan satu ketukan ke WhatsApp atau panggilan
-            telepon.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => loadContacts(true)}
-          className="self-start md:self-center inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-sm font-semibold cursor-pointer"
-        >
-          <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
-          Segarkan
-        </button>
+      <div className="bg-gradient-to-br from-[#034330] to-[#022e21] text-white rounded-3xl p-6 sm:p-8 space-y-2">
+        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-500/20 border border-rose-300/30 text-rose-100 text-xs font-bold">
+          <PhoneCall className="w-3.5 h-3.5" />
+          Terintegrasi Langsung ke WhatsApp
+        </span>
+        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+          Kontak Darurat Desa
+        </h1>
+        <p className="text-sm text-emerald-100/80 max-w-2xl">
+          Hubungi layanan ambulans desa, Babinsa, Bhabinkamtibmas, PLN, Damkar,
+          hingga kantor desa dengan satu ketukan ke WhatsApp atau panggilan
+          telepon.
+        </p>
       </div>
 
       {/* Filter & Search */}
