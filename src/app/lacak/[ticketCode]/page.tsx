@@ -13,7 +13,7 @@ import {
   MessageSquareText,
   User,
 } from "lucide-react";
-import { formatIndonesianDate } from "@/lib/constants";
+import { formatCategoryLabel, formatIndonesianDate } from "@/lib/constants";
 import { StatusBadge } from "@/components/StatusBadge";
 
 const MiniMapPreview = dynamic(
@@ -144,7 +144,7 @@ export default function LacakDetailPage() {
                 {complaint.ticketCode}
               </span>
               <span className="px-3 py-1 rounded-lg bg-white/10 text-xs font-medium text-emerald-100">
-                {complaint.category}
+                {formatCategoryLabel(complaint.category)}
               </span>
             </div>
             <h1 className="text-xl sm:text-3xl font-extrabold leading-tight">

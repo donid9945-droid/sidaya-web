@@ -77,6 +77,13 @@ export function formatIndonesianDate(input: string | Date): string {
   }).format(date);
 }
 
+export function formatCategoryLabel(category: string): string {
+  const trimmed = (category || "").trim();
+  if (!trimmed) return "";
+  if (/^aduan\b/i.test(trimmed)) return trimmed;
+  return `Aduan ${trimmed}`;
+}
+
 export function buildWhatsappUrl(number: string, message: string): string {
   const digits = number.replace(/[^0-9]/g, "");
   const normalized = digits.startsWith("0") ? `62${digits.slice(1)}` : digits;

@@ -10,6 +10,7 @@ import {
 import {
   COMPLAINT_CATEGORIES,
   COMPLAINT_STATUSES,
+  formatCategoryLabel,
   formatIndonesianDate,
 } from "@/lib/constants";
 import { getClientCache, setClientCache } from "@/lib/cache";
@@ -138,7 +139,7 @@ export default function PetaSebaranPage() {
             <option value="Semua">Semua Kategori</option>
             {COMPLAINT_CATEGORIES.map((c) => (
               <option key={c} value={c}>
-                {c}
+                {formatCategoryLabel(c)}
               </option>
             ))}
           </select>

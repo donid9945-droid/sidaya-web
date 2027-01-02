@@ -15,7 +15,11 @@ import { db } from "@/db";
 import { complaints, emergencyContacts } from "@/db/schema";
 import { HeroSection } from "@/components/HeroSection";
 import { StatusBadge } from "@/components/StatusBadge";
-import { buildWhatsappUrl, formatIndonesianDate } from "@/lib/constants";
+import {
+  buildWhatsappUrl,
+  formatCategoryLabel,
+  formatIndonesianDate,
+} from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
 
@@ -285,7 +289,7 @@ export default async function HomePage() {
                   )}
                   <div className="p-4 sm:p-5 flex-1 flex flex-col gap-3">
                     <h3 className="text-base font-bold text-slate-900 leading-snug group-hover:text-[#047857]">
-                      {item.category}
+                      {formatCategoryLabel(item.category)}
                     </h3>
                     <div className="mt-auto pt-3 border-t border-slate-100 space-y-2">
                       <p className="flex items-start gap-1.5 text-xs text-slate-600 leading-snug">

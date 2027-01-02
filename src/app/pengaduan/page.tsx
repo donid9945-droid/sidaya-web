@@ -16,7 +16,7 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
-import { COMPLAINT_CATEGORIES } from "@/lib/constants";
+import { COMPLAINT_CATEGORIES, formatCategoryLabel } from "@/lib/constants";
 import { compressImageFile } from "@/lib/image-client";
 import { invalidateClientCachePrefix } from "@/lib/cache";
 import { useToast } from "@/components/ToastProvider";
@@ -307,7 +307,7 @@ export default function PengaduanPage() {
             >
               {COMPLAINT_CATEGORIES.map((cat) => (
                 <option key={cat} value={cat}>
-                  {cat}
+                  {formatCategoryLabel(cat)}
                 </option>
               ))}
             </select>

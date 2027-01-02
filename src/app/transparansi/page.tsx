@@ -11,6 +11,7 @@ import {
 import {
   COMPLAINT_CATEGORIES,
   COMPLAINT_STATUSES,
+  formatCategoryLabel,
   formatIndonesianDate,
 } from "@/lib/constants";
 import { getClientCache, setClientCache } from "@/lib/cache";
@@ -163,7 +164,7 @@ export default function TransparansiPage() {
             <option value="Semua">Semua Kategori</option>
             {COMPLAINT_CATEGORIES.map((c) => (
               <option key={c} value={c}>
-                {c}
+                {formatCategoryLabel(c)}
               </option>
             ))}
           </select>
@@ -225,7 +226,7 @@ export default function TransparansiPage() {
               )}
               <div className="p-4 sm:p-5 flex-1 flex flex-col gap-3">
                 <h2 className="text-base font-bold text-slate-900 leading-snug group-hover:text-[#047857]">
-                  {item.category}
+                  {formatCategoryLabel(item.category)}
                 </h2>
                 <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed min-h-[2.45rem]">
                   {item.description}

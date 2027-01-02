@@ -6,6 +6,7 @@ import {
   DEFAULT_MAP_CENTER,
   DEFAULT_MAP_ZOOM,
   STATUS_STYLES,
+  formatCategoryLabel,
 } from "@/lib/constants";
 
 export interface MapComplaintPoint {
@@ -120,7 +121,7 @@ export function ComplaintsMapClient({
 
         const safeTitle = escapeHtml(p.title);
         const safeLoc = escapeHtml(p.locationText);
-        const safeCat = escapeHtml(p.category);
+        const safeCat = escapeHtml(formatCategoryLabel(p.category));
         const safeStatus = escapeHtml(p.status);
         const photoHtml =
           p.photoUrl && p.photoUrl.startsWith("/api/complaints/photo/")

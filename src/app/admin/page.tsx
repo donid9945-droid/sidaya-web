@@ -18,6 +18,7 @@ import {
 import {
   COMPLAINT_STATUSES,
   EMERGENCY_CATEGORIES,
+  formatCategoryLabel,
   formatIndonesianDate,
 } from "@/lib/constants";
 import { invalidateClientCachePrefix } from "@/lib/cache";
@@ -592,7 +593,7 @@ export default function AdminPage() {
                       <td className="py-3.5 px-4 min-w-[200px]">
                         <p className="font-bold text-slate-900">{c.title}</p>
                         <p className="text-xs text-slate-500 mt-0.5">
-                          {c.category} • {c.locationText}
+                          {formatCategoryLabel(c.category)} • {c.locationText}
                         </p>
                       </td>
                       <td className="py-3.5 px-4 whitespace-nowrap">
