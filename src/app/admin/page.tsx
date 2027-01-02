@@ -9,7 +9,6 @@ import {
   LogOut,
   PhoneCall,
   Plus,
-  RefreshCw,
   Search,
   ShieldCheck,
   Trash2,
@@ -763,16 +762,6 @@ export default function AdminPage() {
                   </option>
                 ))}
               </select>
-              <button
-                type="button"
-                onClick={loadComplaints}
-                className="px-3.5 py-2.5 rounded-xl bg-white border border-[#ceddd6] hover:bg-emerald-50 cursor-pointer"
-                aria-label="Segarkan data pengaduan"
-              >
-                <RefreshCw
-                  className={`w-4 h-4 ${loadingComplaints ? "animate-spin" : ""}`}
-                />
-              </button>
             </div>
           </div>
 
