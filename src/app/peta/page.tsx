@@ -231,7 +231,7 @@ export default function PetaSebaranPage() {
                     }`}
                   >
                     <h3 className="text-sm font-bold text-slate-900 leading-snug">
-                      {p.title}
+                      {formatCategoryLabel(p.category)}
                     </h3>
                     <p className="text-xs text-slate-500 mt-1.5 flex items-center gap-1">
                       <MapPin className="w-3 h-3 shrink-0 text-emerald-600" />
